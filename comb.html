@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Torneio Profissional - Double Elimination</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700;900&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg: #0A0A2A;
+        --card-bg: #1e1e1e;
+        --accent: #f39c12; 
+        --accent-glow: rgba(243, 156, 18, 0.3);
+        --win-color: #27ae60;
+        --lose-color: #e74c3c;
+        --draw-color: #f1c40f;
+        --text-main: #ecf0f1;
+        --text-dim: #7f8c8d;
+        --border: #333;
+
+        --fundo: #1A1A2E;
+        --header: #1A1A2E;
+        --title: #F9F871;
+        --reset: #FF007F;
+        --inicio: #F9F871;
+        --chaves: #00E5FF;
+        
+        --card-inicio: #16213E;
+        --description: #00E5FF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+        background-color: var(--bg);
+        color: var(--text-main);
+        font-family: 'Press Start 2P', sans-serif;
+        height: 100vh; 
+        height: 100dvh; 
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    /* --- HEADER --- */
+    header {
+        height: 60px; background: var(--header); border-bottom: 2px solid var(--title);
+        display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+        backdrop-filter: blur(5px); z-index: 50;
+        flex-shrink: 0;
+    }
+    .brand { font-family: 'Rajdhani', sans-serif; font-size: 24px; font-weight: 900; color: var(--title); letter-spacing: 1px; text-transform: uppercase; }
+    
+    .nav-group { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+        background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+        padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;
+        transition: 0.3s; font-size: 10px;
+    }
+    .nav-btn.active { background: var(--inicio); color: #000; border-color: var(--title); box-shadow: 0 0 10px var(--title-glow); }
+    
+    /* Botão Reset */
+    .btn-reset {
+        background: var(--reset); border: 1px solid var(--lose-color); color: black;
+        padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; 
+        font-size: 10px; transition: 0.3s;
+    }
+    .btn-reset:hover { background: var(--lose-color); color: #fff; }
+
+    /* --- MAIN SCREENS --- */
+    main { flex: 1; position: relative; overflow: hidden; width: 100%; }
+    .screen {
+        position: absolute; inset: 0; background: var(--bg);
+        transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        display: flex; flex-direction: column; opacity: 0;
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+        padding-bottom: 80px;
+    }
+    .screen.active { transform: translateY(0); opacity: 1; z-index: 10; }
+
+    /* --- SETUP SCREEN --- */
+    .setup-container {
+        width: 95%; max-width: 600px; margin: 20px auto;
+        background: var(--card-inicio); padding: 20px; border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center;
+    }
+    textarea {
+        width: 100%; height: 150px; background: #111; border: 1px solid var(--border);
+        color: #fff; padding: 15px; border-radius: 8px; font-size: 16px; resize: none; margin-bottom: 20px;
+        font-family: 'Rajdhani', sans-serif;
+    }
+    .btn-action {
+        width: 100%; padding: 15px; border: none; border-radius: 8px;
+        font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 900;
+        cursor: pointer; text-transform: uppercase; transition: 0.2s;
+        margin-bottom: 10px; touch-action: manipulation;
+    }
+    .btn-primary { background: var(--title); color: #000; }
+    .btn-primary:hover { box-shadow: 0 0 10px #F9F871; transform: scale(1.02); }
+
+    .btn-secondary { background: var(--chaves); color: #000; }
+    .btn-secondary:hover { box-shadow: 0 0 10px var(--chaves); transform: scale(1.02); }
+
+    .btn-config {
+        background: var(--reset); color: black; border: 1px solid #777; width: 100%; margin-bottom: 20px;
+        padding: 12px; border-radius: 8px; font-family: 'Rajdhani'; font-weight: 900; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px;
+        font-family: 'Press Start 2P', sans-serif;
+    }
+    .btn-config:hover { box-shadow: 0 0 10px var(--reset); transform: scale(1.02);; }
+
+    /* Difficulty Selector */
+    .diff-selector { display: flex; gap: 10px; margin-bottom: 20px; }
+    .btn-diff { 
+        flex: 1; padding: 15px; background: rgba(0,0,0,0.3); border: 2px solid #444; 
+        color: #777; cursor: pointer; border-radius: 8px; font-family: 'Press Start 2P', sans-serif; font-size: 10px;
+        transition: 0.3s;
+    }
+    .btn-diff.active { border-color: var(--title); background: rgba(249, 248, 113, 0.1); color: var(--title); box-shadow: 0 0 10px rgba(249,248,113,0.2); }
+
+    /* --- BRACKET SCREEN --- */
+    #bracket-scroll {
+        overflow: auto; flex: 1; padding: 20px;
+        display: flex; flex-direction: column; align-items: center; gap: 40px;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    .bracket-section { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .section-title {
+        font-family: 'Press Start 2P', sans-serif; font-size: 20px; font-weight: 900; color: var(--text-dim);
+        margin-bottom: 20px; text-transform: uppercase; letter-spacing: 2px;
+        border-bottom: 1px solid var(--border); padding-bottom: 5px; text-align: center; line-height: 1.5;
+    }
+    
+    .winners-container { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+    .lower-container { display: flex; justify-content: center; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+    
+    .round-col { display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+    
+    .match-node {
+        width: 160px; background: var(--card-bg); border: 1px solid var(--border);
+        border-radius: 6px; padding: 8px; position: relative; cursor: pointer; transition: 0.2s;
+        display: flex; flex-direction: column; gap: 4px;
+    }
+    .match-node:hover { border-color: var(--title); transform: translateY(-2px); }
+    .match-node.active-ready { border-color: var(--win-color); box-shadow: 0 0 10px rgba(39, 174, 96, 0.2); }
+    .match-node.finished { opacity: 0.6; }
+    
+    .m-header { font-size: 10px; color: var(--text-dim); display: flex; justify-content: space-between; }
+    .p-row {
+        display: flex; justify-content: space-between; align-items: center;
+        background: rgba(255,255,255,0.03); padding: 4px 8px; border-radius: 4px; font-size: 11px;
+        overflow: hidden;
+    }
+    .p-row.winner { color: var(--win-color); font-weight: bold; border-left: 3px solid var(--win-color); }
+    .p-row.loser { color: var(--lose-color); text-decoration: line-through; opacity: 0.7; }
+    .p-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* --- MATCH SCREEN --- */
+    .match-center {
+        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px;
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .vs-display { display: flex; align-items: center; gap: 10px; margin: 20px 0; width: 100%; max-width: 900px; flex-wrap: wrap; justify-content: center; }
+    
+    .p-card {
+        flex: 1; min-width: 140px; background: var(--card-bg); padding: 20px 10px; border-radius: 12px;
+        text-align: center; border: 2px solid transparent; cursor: pointer; transition: 0.3s;
+        position: relative; overflow: hidden;
+    }
+    .p-card:hover { border-color: var(--text-dim); }
+    .p-card.selected { border-color: var(--title); background: rgba(243, 156, 18, 0.1); }
+    
+    .p-name { font-size: 20px; font-weight: 900; color: #fff; z-index: 2; position: relative; word-break: break-word; }
+    .vs-badge { font-family: 'Rajdhani'; font-size: 30px; font-weight: 900; color: var(--title); }
+
+    .task-panel {
+        background: var(--card-inicio); padding: 20px; border-radius: 10px;
+        text-align: center; margin-bottom: 20px; border: 1px solid var(--border);
+        width: 95%; max-width: 700px; position: relative;
+    }
+    .task-label { color: var(--title); font-size: 12px; font-weight: 900; letter-spacing: 2px; margin-bottom: 10px; }
+    .task-text { font-size: 18px; line-height: 1.4; margin-bottom: 15px; font-family: 'Rajdhani'; font-weight: bold;}
+
+    /* Novos Elementos de Quiz/QCM */
+    .btn-toggle-ans {
+        background: transparent; border: 1px solid #555; color: #888; padding: 8px 15px;
+        border-radius: 20px; cursor: pointer; font-size: 12px; margin-bottom: 15px;
+        touch-action: manipulation;
+    }
+    .btn-toggle-ans:hover { border-color: var(--title); color: var(--title); }
+    .answer-reveal { color: var(--win-color); font-weight: bold; font-size: 18px; margin-top: 10px; display: none; }
+
+    /* BOTÃO COMO JOGAR */
+    .btn-rules-info {
+        position: absolute; top: 10px; right: 10px;
+        background: transparent; border: 1px solid var(--chaves); color: var(--chaves);
+        width: 25px; height: 25px; border-radius: 50%; cursor: pointer;
+        font-size: 14px; font-weight: bold; display: flex; align-items: center; justify-content: center;
+    }
+    .btn-rules-info:hover { background: var(--chaves); color: #000; }
+
+    .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; width: 100%; text-align: left; }
+    .q-opt { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px; border: 1px solid #444; color: #ccc; font-size: 12px; }
+
+    /* Inputs de Resposta */
+    .input-area { display: flex; gap: 10px; width: 100%; max-width: 800px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+    .player-input-col { flex: 1; min-width: 150px; background: var(--card-bg); padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #333; }
+    .pi-label { font-size: 12px; color: var(--title); margin-bottom: 10px; font-weight: bold; text-transform: uppercase; }
+    
+    /* Inputs ajustados para evitar zoom no iOS (min 16px font) */
+    select.ans-select, input.ans-input {
+        width: 100%; padding: 12px; background: var(--fundo); color: #fff; border-color: white; border-style: solid; border-width: 1px;
+        border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.3s;
+    }
+    select.ans-select:focus, input.ans-input:focus { border-color: var(--reset); outline: none; }
+
+    /* CLASSE PARA OCULTAR RESPOSTA SELECIONADA (BLUR/SECRET) */
+    .secret-mode {
+        color: transparent !important;
+        text-shadow: 0 0 12px rgba(255,255,255,0.9); /* Texto borrado/escondido */
+        background-color: #2c2c2c !important;
+        border-color: #777 !important;
+    }
+    .secret-indicator { font-size: 10px; color: var(--win-color); margin-top: 5px; opacity: 0; transition: 0.3s; }
+    .secret-indicator.visible { opacity: 1; }
+
+    .btn-confirm {
+        background: var(--title); color: #000; padding: 15px 20px; border-radius: 50px;
+        font-weight: 900; border: none; font-size: 14px; cursor: pointer; text-transform: uppercase;
+        box-shadow: 0 5px 20px rgba(255,255,255,0.1); transition: 0.2s; margin-top: 30px;
+        font-family: 'Press Start 2P', sans-serif; width: 100%; max-width: 400px;
+    }
+    .btn-confirm:hover { transform: scale(1.05); box-shadow: 0 0 10px #F9F871; }
+
+    /* BOTÃO DE EMPATE MANUAL */
+    .btn-tie {
+        background: var(--draw-color); color: #000; padding: 15px 20px; border-radius: 50px;
+        font-weight: 900; border: none; font-size: 14px; cursor: pointer; text-transform: uppercase;
+        box-shadow: 0 5px 20px rgba(241, 196, 15, 0.2); transition: 0.2s; margin-top: 15px;
+        font-family: 'Press Start 2P', sans-serif; width: 100%; max-width: 400px;
+    }
+    .btn-tie:hover { transform: scale(1.05); box-shadow: 0 0 10px var(--draw-color); }
+
+
+    .fab-next {
+        position: fixed; bottom: 20px; right: 20px;
+        background: var(--win-color); color: #fff; padding: 15px 20px; border-radius: 50px;
+        font-weight: bold; border: none; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        display: none; align-items: center; gap: 10px; font-size: 12px; z-index: 100;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7);} 70% {box-shadow: 0 0 0 15px rgba(39, 174, 96, 0);} 100% {box-shadow: 0 0 0 0 rgba(39, 174, 96, 0);} }
+
+    /* ESTILOS DA MÍMICA / TELEPATIA / VENENO / REAÇÃO */
+    .mimica-panel {
+        display: none; width: 95%; max-width: 900px;
+        background: var(--card-bg); padding: 15px; border: 1px solid var(--border);
+        border-radius: 12px; margin-bottom: 20px;
+    }
+    .mimica-row { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
+    .mimica-col { 
+        flex: 1; min-width: 140px; background: rgba(0,0,0,0.3); padding: 15px; 
+        border-radius: 8px; border: 1px solid #444; display: flex; flex-direction: column; gap: 10px; 
+    }
+    .mimica-team-name { font-family: 'Rajdhani'; color: var(--title); font-size: 18px; font-weight: 900; margin-bottom: 5px; }
+    
+    .mimica-display {
+        background: #000; color: #fff; padding: 10px; border-radius: 4px; border: 1px solid #555;
+        font-size: 12px; min-height: 40px; display: flex; align-items: center; justify-content: center;
+        text-align: center;
+    }
+    .mimica-btn {
+        background: #333; color: #ccc; border: 1px solid #555; padding: 12px; border-radius: 4px; cursor: pointer; font-size: 10px; font-family: 'Press Start 2P';
+    }
+    .mimica-btn:hover { background: var(--chaves); color: #000; border-color: var(--chaves); }
+
+    .big-timer {
+        font-size: 30px; font-weight: 900; color: var(--win-color); text-align: center; margin: 10px 0;
+        font-family: 'Rajdhani';
+    }
+    /* CORREÇÃO PARA O BLUR NO IPAD: REMOVIDO O HOVER, USANDO APENAS CLIQUE */
+    .secret-word {
+        filter: blur(5px); cursor: pointer; transition: 0.3s;
+        user-select: none; -webkit-user-select: none;
+    }
+    .secret-word.revealed { filter: blur(0); }
+
+
+    /* ESTILOS DO VENENO */
+    .veneno-header { text-align: center; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 10px; }
+    .veneno-col { position: relative; transition: 0.3s; }
+    .veneno-col.turn-active { border-color: var(--win-color); box-shadow: 0 0 15px rgba(46, 204, 113, 0.2); }
+
+    .veneno-team-title { font-family: 'Rajdhani'; font-weight: 900; font-size: 20px; color: var(--title); }
+    .veneno-lives { color: #e74c3c; letter-spacing: 5px; font-size: 18px; margin: 5px 0 10px 0; text-shadow: 0 0 5px rgba(231, 76, 60, 0.5); }
+
+    .veneno-grid { 
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; 
+        width: 100%; max-width: 250px; margin: 0 auto; 
+    }
+
+    .v-cell {
+        aspect-ratio: 1; background: #2c3e50; border: 2px solid #444; border-radius: 8px;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        font-size: 20px; transition: 0.2s; position: relative;
+    }
+    .v-cell:hover { background: #34495e; border-color: #777; }
+
+    .v-cell.selected-poison { background: rgba(231, 76, 60, 0.3); border-color: var(--lose-color); }
+    .v-cell.safe-revealed { background: var(--win-color); border-color: #fff; box-shadow: 0 0 10px var(--win-color); } 
+    .v-cell.poison-revealed { background: var(--lose-color); border-color: #fff; animation: shake 0.4s; } 
+    .v-cell.locked { pointer-events: none; opacity: 0.7; }
+
+    .blur-overlay {
+        position: absolute; inset: 0; background: rgba(0,0,0,0.95); z-index: 10;
+        display: flex; align-items: center; justify-content: center;
+        flex-direction: column; border-radius: 8px; color: #fff; text-align: center;
+        padding: 10px;
+    }
+
+    @keyframes shake {
+        0% { transform: translate(1px, 1px) rotate(0deg); }
+        10% { transform: translate(-1px, -2px) rotate(-1deg); }
+        20% { transform: translate(-3px, 0px) rotate(1deg); }
+        30% { transform: translate(3px, 2px) rotate(0deg); }
+        40% { transform: translate(1px, -1px) rotate(1deg); }
+        50% { transform: translate(-1px, 2px) rotate(-1deg); }
+        60% { transform: translate(-3px, 1px) rotate(0deg); }
+        70% { transform: translate(3px, 1px) rotate(-1deg); }
+        80% { transform: translate(-1px, -1px) rotate(1deg); }
+        90% { transform: translate(1px, 2px) rotate(0deg); }
+        100% { transform: translate(1px, -2px) rotate(-1deg); }
+    }
+
+
+    /* CHAMPION OVERLAY & RANKING */
+    #champ-overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 200;
+        display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+        overflow-y: auto; padding: 40px 20px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .champ-txt { font-family: 'Rajdhani'; font-size: 30px; color: var(--text-dim); letter-spacing: 5px; margin-top: 40px;}
+    .champ-val { font-size: 50px; font-weight: 900; background: linear-gradient(45deg, var(--title), #f1c40f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 20px 0; word-break: break-word; text-align: center;}
+    
+    .ranking-box { width: 100%; max-width: 600px; margin-top: 40px; border-top: 1px solid #333; padding-top: 20px; }
+    .rank-row { display: flex; justify-content: space-between; padding: 15px; border-bottom: 1px solid #222; font-size: 14px; }
+    .rank-pos { color: var(--title); font-weight: bold; width: 50px; }
+    .rank-name { color: #fff; flex: 1; text-align: left; }
+
+    .btn-new-game { background: #333; color: #fff; border: 1px solid #555; padding: 15px 30px; margin-top: 40px; cursor: pointer; border-radius: 8px; font-weight: bold; margin-bottom: 50px;}
+    .btn-new-game:hover { background: #444; }
+
+    /* MODAL POPUPS */
+    .result-modal-overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 150;
+        display: flex; align-items: center; justify-content: center;
+        animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+    .result-card {
+        background: var(--card-bg); padding: 30px; border-radius: 16px;
+        width: 90%; max-width: 500px; text-align: center;
+        border: 2px solid var(--title);
+        box-shadow: 0 0 40px rgba(243, 156, 18, 0.2);
+        animation: popUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popUp { from{transform:scale(0.8); opacity:0;} to{transform:scale(1); opacity:1;} }
+
+    .res-title { font-family: 'Rajdhani'; font-size: 32px; color: #fff; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 2px; }
+    
+    .res-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 15px; border-radius: 8px; background: rgba(0,0,0,0.3); }
+    .res-name { font-size: 18px; font-weight: 900; color: #fff; }
+    .res-status { font-family: 'Rajdhani'; font-size: 14px; font-weight: bold; text-transform: uppercase; }
+
+    .res-row.winner { border-left: 5px solid var(--win-color); }
+    .res-row.winner .res-status { color: var(--win-color); }
+
+    .res-row.loser { border-left: 5px solid var(--lose-color); }
+    .res-row.loser .res-status { color: var(--lose-color); }
+
+    .res-row.draw { border-left: 5px solid var(--draw-color); }
+    .res-row.draw .res-status { color: var(--draw-color); }
+
+    .btn-res-continue {
+        background: var(--title); color: #000; padding: 15px 40px; border: none; border-radius: 50px;
+        font-weight: 900; cursor: pointer; font-size: 16px; margin-top: 10px; transition: 0.2s;
+        font-family: 'Press Start 2P', sans-serif;
+    }
+    .btn-res-continue:hover { transform: scale(1.05); }
+
+    /* SELECTOR DE JOGOS (MODAL) */
+    #game-selector-container {
+        display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto;
+        text-align: left; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px; margin-bottom: 20px;
+    }
+    .selector-item {
+        display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid #333;
+        font-size: 12px; color: #ccc; cursor: pointer;
+    }
+    .selector-item:hover { background: rgba(255,255,255,0.05); }
+    .selector-item input { width: auto; cursor: pointer; }
+    .tag-mode { font-size: 9px; padding: 2px 4px; border-radius: 4px; background: #333; color: var(--chaves); margin-left: auto; }
+
+</style>
+</head>
+<body>
+
+<header>
+    <div class="brand" style="font-family:'Press Start 2P', sans-serif; font-size: 12px;">🏆 SHOW DO PEDRÃO</div>
+    <div class="nav-group">
+        <button class="btn-reset" style="font-family:'Press Start 2P', sans-serif;" onclick="resetAll()">✖ RESET</button>
+        <button class="nav-btn active" style="font-family:'Press Start 2P', sans-serif;" onclick="nav('setup')" id="btn-setup">INÍCIO</button>
+        <button class="nav-btn active" style="font-family:'Press Start 2P', sans-serif;" onclick="nav('bracket')" id="btn-bracket">CHAVES</button>
+        <button class="nav-btn active" style="font-family:'Press Start 2P', sans-serif;" onclick="nav('match')" id="btn-match">PARTIDA</button>
+    </div>
+</header>
+
+<main>
+    <div id="screen-setup" class="screen active">
+        <div class="setup-container">
+            <h2 style="color:var(--title); font-family:'Press Start 2P', sans-serif; margin-bottom:10px; font-size:22px;">CONFIGURAR TORNEIO</h2>
+            
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:5px;">
+                <span style="color:var(--description); font-size:10px;">Um por linha</span>
+                <span id="p-count" style="color:var(--win-color); font-size:10px;">0 Participantes</span>
+            </div>
+
+            <textarea style="background:var(--bg); color: var(--title); font-family:'Press Start 2P', sans-serif; border-color: var(--reset);" id="playerInput" placeholder="Participantes" oninput="updateCount()"></textarea>
+            
+            <div class="diff-selector">
+                <button id="btn-light" class="btn-diff active" onclick="setDifficulty('light')">NÍVEL LIGHT</button>
+                <button id="btn-hard" class="btn-diff" onclick="setDifficulty('hard')">NÍVEL HARD</button>
+            </div>
+
+            <button class="btn-config" onclick="openGameSelector()">CONFIGURAR JOGOS</button>
+
+            <button class="btn-action btn-primary" style="font-family:'Press Start 2P', sans-serif;" onclick="initTournament(1)">INICIAR 1v1</button>
+            <button class="btn-action btn-secondary" style="font-family:'Press Start 2P', sans-serif;" onclick="initTournament(2)">INICIAR 2v2</button>
+        </div>
+    </div>
+
+    <div id="screen-bracket" class="screen">
+        <div id="bracket-scroll"></div>
+    </div>
+
+    <div id="screen-match" class="screen">
+        <div class="match-center">
+            <div id="empty-state" style="text-align:center; color:#666;">
+                <h2>NENHUMA PARTIDA ATIVA</h2>
+                <p>Selecione um jogo na chave ou clique em "Próxima Partida"</p>
+            </div>
+            
+            <div id="match-ui" style="display:none; width:100%; flex-direction:column; align-items:center;">
+                <div style="font-family:'Rajdhani'; color:var(--text-dim); margin-bottom:10px; font-size:20px;" id="m-label">WINNER ROUND 1</div>
+                
+                <div class="task-panel">
+                    <div class="task-label" id="t-type">DESAFIO</div>
+                    <div class="task-text" id="t-text">Carregando...</div>
+                    <button id="btn-rules" class="btn-rules-info" onclick="openRules()">?</button>
+
+                    <button id="btn-show-ans" class="btn-toggle-ans" onclick="toggleAns()">👁️ VER/OCULTAR RESPOSTA</button>
+                    <div id="t-ans" class="answer-reveal">RESPOSTA AQUI</div>
+
+                    <div id="quiz-opts" class="quiz-options" style="display:none;"></div>
+                </div>
+
+                <div id="area-quiz-inputs" class="input-area" style="display:none;">
+                    <div class="player-input-col">
+                        <div class="pi-label" id="lbl-p1">PLAYER 1</div>
+                        <select id="sel-p1" class="ans-select" onchange="hideMySelection(this, 'ind-p1')">
+                            <option value="">Escolha...</option>
+                        </select>
+                        <div id="ind-p1" class="secret-indicator">🔒 RESPOSTA SALVA</div>
+                    </div>
+                    <div class="player-input-col">
+                        <div class="pi-label" id="lbl-p2">PLAYER 2</div>
+                        <select id="sel-p2" class="ans-select" onchange="hideMySelection(this, 'ind-p2')">
+                            <option value="">Escolha...</option>
+                        </select>
+                        <div id="ind-p2" class="secret-indicator">🔒 RESPOSTA SALVA</div>
+                    </div>
+                </div>
+
+                <div id="area-qcm-inputs" class="input-area" style="display:none;">
+                    <div class="player-input-col">
+                        <div class="pi-label" id="lbl-p1-qcm">PLAYER 1</div>
+                        <input type="text" id="inp-p1" class="ans-input" placeholder="Ex: 10 mil..." 
+                               oninput="formatInput(this)" onchange="hideMySelection(this, 'ind-p1-qcm')">
+                        <div id="ind-p1-qcm" class="secret-indicator">🔒 RESPOSTA SALVA</div>
+                    </div>
+                    <div class="player-input-col">
+                        <div class="pi-label" id="lbl-p2-qcm">PLAYER 2</div>
+                        <input type="text" id="inp-p2" class="ans-input" placeholder="Ex: 1.5 milhões..." 
+                               oninput="formatInput(this)" onchange="hideMySelection(this, 'ind-p2-qcm')">
+                        <div id="ind-p2-qcm" class="secret-indicator">🔒 RESPOSTA SALVA</div>
+                    </div>
+                </div>
+
+                <div id="area-mimica" class="mimica-panel">
+                    <div class="mimica-row">
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="mim-name-p1">TIME 1</div>
+                            
+                            <div style="font-size:10px; color:#aaa">TEMA</div>
+                            <div id="mim-theme-p1" class="mimica-display">-</div>
+                            <button class="mimica-btn" onclick="drawMimicaTheme('p1')">SORTEAR TEMA</button>
+                            
+                            <div style="font-size:10px; color:#aaa; margin-top:10px;">PALAVRA</div>
+                            <div id="mim-word-p1" class="mimica-display secret-word" onclick="this.classList.toggle('revealed')">CLIQUE P/ REVELAR</div>
+                            <button class="mimica-btn" onclick="drawMimicaWord('p1')">SORTEAR PALAVRA</button>
+
+                            <div id="mim-timer-p1" class="big-timer">20</div>
+                            <button class="mimica-btn" onclick="manageTimer('p1')">INICIAR / RESET</button>
+                        </div>
+
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="mim-name-p2">TIME 2</div>
+                            
+                            <div style="font-size:10px; color:#aaa">TEMA</div>
+                            <div id="mim-theme-p2" class="mimica-display">-</div>
+                            <button class="mimica-btn" onclick="drawMimicaTheme('p2')">SORTEAR TEMA</button>
+                            
+                            <div style="font-size:10px; color:#aaa; margin-top:10px;">PALAVRA</div>
+                            <div id="mim-word-p2" class="mimica-display secret-word" onclick="this.classList.toggle('revealed')">CLIQUE P/ REVELAR</div>
+                            <button class="mimica-btn" onclick="drawMimicaWord('p2')">SORTEAR PALAVRA</button>
+
+                            <div id="mim-timer-p2" class="big-timer">20</div>
+                            <button class="mimica-btn" onclick="manageTimer('p2')">INICIAR / RESET</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="area-telepatia" class="mimica-panel">
+                     <div class="mimica-row">
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="tel-name-p1">TIME 1</div>
+                            <div style="font-size:10px; color:#aaa;">NÚMERO SORTEADO (0-20)</div>
+                            <div id="tel-target-p1" class="mimica-display secret-word" onclick="this.classList.toggle('revealed')">VER</div>
+                            <button class="mimica-btn" onclick="drawTelepatiaNum('p1')">SORTEAR NÚMERO</button>
+                            <div style="margin-top:15px;">
+                                <span style="font-size:10px;">PALPITE:</span>
+                                <input type="number" id="tel-inp-p1" class="ans-input" placeholder="?" onchange="hideMySelection(this, 'tel-ind-p1')">
+                                <div id="tel-ind-p1" class="secret-indicator">🔒</div>
+                            </div>
+                        </div>
+
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="tel-name-p2">TIME 2</div>
+                            <div style="font-size:10px; color:#aaa;">NÚMERO SORTEADO (0-20)</div>
+                            <div id="tel-target-p2" class="mimica-display secret-word" onclick="this.classList.toggle('revealed')">VER</div>
+                            <button class="mimica-btn" onclick="drawTelepatiaNum('p2')">SORTEAR NÚMERO</button>
+                            <div style="margin-top:15px;">
+                                <span style="font-size:10px;">PALPITE:</span>
+                                <input type="number" id="tel-inp-p2" class="ans-input" placeholder="?" onchange="hideMySelection(this, 'tel-ind-p2')">
+                                <div id="tel-ind-p2" class="secret-indicator">🔒</div>
+                            </div>
+                        </div>
+                     </div>
+                </div>
+
+                <div id="area-reacao" class="mimica-panel">
+                     <div class="mimica-row">
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="rea-name-p1">TIME 1</div>
+                            <div style="font-size:10px; color:#aaa;">SORTEAR ATOR</div>
+                            <button class="mimica-btn" onclick="drawReacaoRole('p1')">SORTEAR QUEM FAZ O GESTO</button>
+                        </div>
+
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="rea-name-p2">TIME 2</div>
+                            <div style="font-size:10px; color:#aaa;">SORTEAR ATOR</div>
+                            <button class="mimica-btn" onclick="drawReacaoRole('p2')">SORTEAR QUEM FAZ O GESTO</button>
+                        </div>
+                     </div>
+                     
+                     <div id="rea-result" style="margin-top:20px; text-align:center; display:none;">
+                         <h4 style="color:var(--title); margin-bottom:10px;">CONFRONTOS DEFINIDOS:</h4>
+                         <div id="rea-match-1" style="font-size:16px; margin-bottom:8px; color:#fff;"></div>
+                         <div id="rea-match-2" style="font-size:16px; color:#fff;"></div>
+                     </div>
+                </div>
+
+                <div id="area-toque" class="mimica-panel">
+                     <div class="mimica-row">
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="toq-name-p1">TIME 1</div>
+                            <div style="font-size:10px; color:#aaa;">SORTEAR GUIA</div>
+                            <button class="mimica-btn" onclick="drawToqueRole('p1')">SORTEAR QUEM TOCA</button>
+                        </div>
+                        <div class="mimica-col">
+                            <div class="mimica-team-name" id="toq-name-p2">TIME 2</div>
+                            <div style="font-size:10px; color:#aaa;">SORTEAR GUIA</div>
+                            <button class="mimica-btn" onclick="drawToqueRole('p2')">SORTEAR QUEM TOCA</button>
+                        </div>
+                     </div>
+                     <div id="toq-result" style="margin-top:20px; text-align:center; display:none;">
+                         <h4 style="color:var(--title); margin-bottom:10px;">CONFRONTOS DEFINIDOS:</h4>
+                         <div id="toq-match-1" style="font-size:16px; margin-bottom:8px; color:#fff;"></div>
+                         <div id="toq-match-2" style="font-size:16px; color:#fff;"></div>
+                     </div>
+                </div>
+
+                <div id="area-to" class="mimica-panel" style="display:none; text-align:center;">
+                    <div style="font-size:12px; color:#aaa; margin-bottom:10px;">OBJETO SORTEADO</div>
+                    <div id="to-word" class="mimica-display" style="font-size:20px; height:60px;">?</div>
+                    <button class="mimica-btn" style="margin-top:10px; width:100%;" onclick="drawTOObject()">SORTEAR OBJETO</button>
+                </div>
+
+
+                <div id="area-veneno" class="mimica-panel" style="display:none;">
+                    <div class="veneno-header">
+                        <h3 style="margin:0; color:var(--accent)">VENENO - CAMPO MINADO</h3>
+                        <div id="veneno-status" style="margin-top:5px; font-size:12px; color:#fff;">Fase de Preparação: TIME 1 escolha 3 venenos</div>
+                    </div>
+
+                    <div class="mimica-row" style="margin-top:20px;">
+                        <div class="mimica-col veneno-col" id="v-col-p1">
+                            <div class="veneno-team-title" id="ven-name-p1">TIME 1</div>
+                            <div class="veneno-lives" id="v-lives-p1">❤❤</div>
+                            <div class="veneno-grid" id="v-grid-p1">
+                                </div>
+                            <button class="mimica-btn" id="btn-ven-confirm-p1" onclick="confirmPoisonSetup('p1')">CONFIRMAR</button>
+                        </div>
+
+                        <div class="mimica-col veneno-col" id="v-col-p2">
+                            <div class="veneno-team-title" id="ven-name-p2">TIME 2</div>
+                            <div class="veneno-lives" id="v-lives-p2">❤❤</div>
+                            <div class="veneno-grid" id="v-grid-p2">
+                                </div>
+                            <button class="mimica-btn" id="btn-ven-confirm-p2" onclick="confirmPoisonSetup('p2')" style="display:none;">CONFIRMAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="area-manual-select" class="vs-display" style="display:none;">
+                    <div class="p-card" id="card-p1" onclick="selectP('p1')">
+                        <div class="p-name" id="name-p1">PLAYER 1</div>
+                        <div style="font-size:12px; margin-top:10px; color:#aaa;">CLIQUE SE VENCEU</div>
+                    </div>
+                    <div class="vs-badge">VS</div>
+                    <div class="p-card" id="card-p2" onclick="selectP('p2')">
+                        <div class="p-name" id="name-p2">PLAYER 2</div>
+                        <div style="font-size:12px; margin-top:10px; color:#aaa;">CLIQUE SE VENCEU</div>
+                    </div>
+                </div>
+
+                <button id="btn-compare" class="btn-confirm" onclick="verifyRound()" style="display:none;">COMPARAR RESPOSTAS</button>
+                <button id="btn-manual-confirm" class="btn-confirm" onclick="confirmWin()" style="display:none;">CONFIRMAR VENCEDOR</button>
+                <button id="btn-manual-tie" class="btn-tie" onclick="confirmTie()" style="display:none;">EMPATE (NOVA RODADA)</button>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<button class="fab-next" id="btn-next" onclick="loadAutoMatch()">
+    PRÓXIMA PARTIDA <span>▶</span>
+</button>
+
+<div id="selector-overlay" class="result-modal-overlay" style="display:none;">
+    <div class="result-card" style="max-height:80vh; overflow-y:auto;">
+        <h2 class="res-title">SELECIONAR JOGOS</h2>
+        <div id="game-list-container">
+            </div>
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn-res-continue" onclick="selectAllGames()" style="flex:1; font-size:12px;">TODAS</button>
+            <button class="btn-res-continue" onclick="saveGameSelection()" style="flex:1; background:var(--win-color); color:#fff;">CONFIRMAR</button>
+        </div>
+    </div>
+</div>
+
+<div id="result-overlay" class="result-modal-overlay" style="display:none;">
+    <div class="result-card">
+        <h2 class="res-title">RESULTADO</h2>
+        <div class="res-row winner">
+            <span class="res-name" id="res-win-name">Nome Vencedor</span>
+            <span class="res-status" id="res-win-status">Avança de Fase</span>
+        </div>
+        <div class="res-row loser">
+            <span class="res-name" id="res-lose-name">Nome Perdedor</span>
+            <span class="res-status" id="res-lose-status">Desce para a Lower</span>
+        </div>
+        <button class="btn-res-continue" onclick="closeResult()">CONTINUAR</button>
+    </div>
+</div>
+
+<div id="tie-overlay" class="result-modal-overlay" style="display:none;">
+    <div class="result-card">
+        <h2 class="res-title" style="color:var(--draw-color)">EMPATE!</h2>
+        <div class="res-row draw">
+            <span class="res-name" id="tie-msg-title">Os 2 Acertaram!</span>
+            <span class="res-status">Nova Rodada</span>
+        </div>
+        <p style="color:#aaa; font-size:14px; margin-bottom:20px;">Uma nova pergunta será sorteada agora.</p>
+        <button class="btn-res-continue" onclick="closeTie()">VAMOS PARA O DESEMPATE</button>
+    </div>
+</div>
+
+<div id="rules-overlay" class="result-modal-overlay" style="display:none;">
+    <div class="result-card">
+        <h2 class="res-title" style="color:var(--chaves)">COMO JOGAR</h2>
+        <p id="rules-text" style="color:#ccc; font-size:14px; line-height:1.6; margin-bottom:20px; font-family: 'Rajdhani'; white-space: pre-line; text-align: left;"></p>
+        <button class="btn-res-continue" onclick="closeRules()">ENTENDI</button>
+    </div>
+</div>
+
+<div id="champ-overlay" style="display:none;">
+    <div class="champ-txt">GRANDE CAMPEÃO</div>
+    <div class="champ-val" id="champ-name">NOME</div>
+    
+    <div class="ranking-box" id="ranking-list">
+        </div>
+
+    <button class="btn-new-game" onclick="resetAll()">CRIAR NOVO TORNEIO</button>
+</div>
+
+<script>
+/* =========================================================================
+   DATABASE: ORGANIZED QUESTIONS & MIMICA DATA
+   ========================================================================= */
+
+// 1. LISTA DE TEMAS DE MÍMICA
+const MIMICA_TOPICS = [
+    { theme: "DIA A DIA", words: ["Escovar os dentes","Tomar banho","Cozinhar","Dormir","Correr","Musculação","Dirigir","Tocar violão","Varrer","Selfie"] },
+    { theme: "PERSONAGENS", words: ["Homem-Aranha","Piratas do Caribe","Elsa (Frozen)","Rei Leão","Harry Potter","Jurassic Park","Minions","Chapolin","Batman","Avatar"] },
+    { theme: "ANIMAIS", words: ["Macaco","Elefante","Cobra","Sapo","Cavalo","Galinha","Coelho","Golfinho","Tigre","Coruja"] },
+    { theme: "ESPORTES", words: ["Nadar","Boxe","Basquete","Futebol","Vôlei","Golfe","Tênis","Esgrima","Surfe","Skate"] },
+    { theme: "OBJETOS", words: ["Helicóptero","Tesoura","Martelo","Relógio","Computador","Guarda-chuva","Caixa","Fone de ouvido","Balão","Aspirador de pó"] }
+];
+
+// 1.1 LISTA DE OBJETOS T.O
+const TO_OBJECTS = [
+    "Colher", "Caneta Azul", "Meia", "Papel Higiênico", "Copo de Água",
+    "Chave", "Moeda", "Carregador de Celular", "Almofada", "Garrafa",
+    "Sabonete", "Escova de Cabelo", "Livro", "Fio Dental", "Controle Remoto",
+    "Cinto", "Óculos", "Fone de Ouvido", "Perfume", "Chinelo"
+];
+
+// 2. REGRAS (HOW TO PLAY)
+const GAME_RULES = {
+    "QUIZ": "Responda a pergunta escolhendo uma das 4 opções.\n\nQuem acertar avança. Se os dois acertarem ou errarem, é empate e sorteia-se outra rodada.",
+    "VF": "Decida se a afirmação é Verdadeira ou Falsa.\n\nSe apenas um acertar, ele vence. Empate gera nova rodada.",
+    "QCM": "Quem Chegar Mais Perto: Digite um número que você acha que é a resposta.\n\nQuem tiver a menor diferença para o valor real vence. Empate gera nova rodada.",
+    "DESAFIO": "Um desafio prático ou de sorte.\n\nRealizem o desafio. O vencedor é decidido manualmente.",
+    "MIMICA": "Mímica (2v2): Sorteie um tema e uma palavra.\n\nUm integrante faz mímica para o outro adivinhar. Marquem o tempo. Quem acertar em menos tempo vence.",
+    "TELEPATIA": "Telepatia (2v2): O sistema sorteia um número (0-20) para cada dupla.\n\nA dupla deve tentar adivinhar o SEU número. Quem chegar mais perto do seu próprio alvo vence.",
+    "VENENO": "Campo Minado (2v2): Cada time escolhe 3 casas para envenenar.\n\nEm turnos, cliquem no grid para revelar casas. Se achar diamante, segue. Se achar veneno, perde vida. Vence quem achar as 6 casas seguras primeiro.",
+    "T.O": "Traga o Objeto: Sorteie um objeto na tela.\n\nQuem trouxer primeiro para o juiz vence.",
+    "P.P.T": "Pedra, Papel e Tesoura: Melhor de 1 ou 3 (combinem).",
+    "RESPONDA?": "Diálogo onde só pode responder com outra pergunta.\n\nQuem demorar, gaguejar ou afirmar, perde.",
+    "EQUILÍBRIO": "Fiquem em um pé só de olhos fechados.\n\nQuem desequilibrar primeiro perde.",
+    "PISCAR": "Olhem fixamente um para o outro.\n\nQuem piscar primeiro perde.",
+    "TOQUE": "Um da dupla fica de costas. O outro faz um toque nas costas.\n\nO parceiro deve adivinhar onde foi o toque ou qual dedo foi usado.",
+    "PRECISÃO": "Transportem um objeto (ex: bolinha) usando apenas as costas um do outro até um ponto final.",
+    "REAÇÃO": "Sorteie quem fará o gesto de cada dupla.\n\nO sorteado faz um gesto para o parceiro da OUTRA dupla, que deve fazer o oposto.\n\nQuem errar primeiro perde."
+};
+
+
+// 3. LISTAS SEPARADAS POR CATEGORIA (LIGHT)
+
+const LISTA_QUIZ = [
+    {type:"QUIZ", text:"Qual a capital do Canadá?", options:["Toronto","Ottawa","Vancouver","Montreal"], correct:"Ottawa"},
+    {type:"QUIZ", text:"Quantos dias tem um ano bissexto?", options:["364","365","366","367"], correct:"366"},
+    {type:"QUIZ", text:"Qual o maior planeta do sistema solar?", options:["Terra","Marte","Júpiter","Saturno"], correct:"Júpiter"},
+    {type:"QUIZ", text:"Qual foi o primeiro console da Sony?", options:["PS1","PS2","PSX","PlayStation Portable"], correct:"PS1" },
+    { type:"QUIZ", text:"Em que ano ocorreu a Revolução Francesa?", options:["1789","1812","1492","1914"], correct:"1789" },
+    { type:"QUIZ", text:"Qual é o maior deserto do mundo?", options:["Saara","Gobi","Antártida","Kalahari"], correct:"Antártida" },
+    { type:"QUIZ", text:"Qual partícula possui carga negativa?", options:["Próton","Nêutron","Elétron","Íon"], correct:"Elétron" },
+    { type:"QUIZ", text:"Quanto é 12 vezes 8?", options:["96","84","108","112"], correct:"96" },
+    { type:"QUIZ", text:"Quem dirigiu 'Titanic'?", options:["James Cameron","Steven Spielberg","Ridley Scott","Peter Jackson"], correct:"James Cameron" },
+    { type:"QUIZ", text:"Quem é o protagonista de Breaking Bad?", options:["Walter White","Rick Grimes","Dexter Morgan","Tony Soprano"], correct:"Walter White" },
+    { type:"QUIZ", text:"Qual é o nome do encanador famoso da Nintendo?", options:["Luigi","Mario","Wario","Toad"], correct:"Mario" },
+    { type:"QUIZ", text:"Quem descobriu o Brasil?", options:["Dom Pedro I","Pedro Álvares Cabral","Vasco da Gama","Cristóvão Colombo"], correct:"Pedro Álvares Cabral" },
+    { type:"QUIZ", text:"Qual país tem o maior número de ilhas?", options:["Indonésia","Suécia","Japão","Filipinas"], correct:"Suécia" },
+    { type:"QUIZ", text:"A água ferve a quantos graus Celsius ao nível do mar?", options:["50°C","100°C","150°C","200°C"], correct:"100°C" },
+    { type:"QUIZ", text:"Quanto é a raiz quadrada de 144?", options:["10","11","12","14"], correct:"12" },
+    { type:"QUIZ", text:"Qual ator interpreta John Wick?", options:["Keanu Reeves","Tom Cruise","Brad Pitt","Chris Evans"], correct:"Keanu Reeves" },
+    { type:"QUIZ", text:"Qual personagem é dono da frase 'Eu sou inevitável'?", options:["Ultron","Thanos","Loki","Homem de Ferro"], correct:"Thanos" },
+    { type:"QUIZ", text:"Qual jogo populariza o termo 'Battle Royale'?", options:["PUBG","Fortnite","Free Fire","Apex Legends"], correct:"PUBG" },
+    { type:"QUIZ", text:"Em que ano o Brasil proclamou a independência?", options:["1822","1889","1500","1922"], correct:"1822" },
+    { type:"QUIZ", text:"Qual é o maior país da América do Sul?", options:["Argentina","Brasil","Chile","Peru"], correct:"Brasil" },
+    { type:"QUIZ", text:"Qual gás é essencial para a respiração humana?", options:["CO2","Oxigênio","Nitrogênio","Hélio"], correct:"Oxigênio" },
+    { type:"QUIZ", text:"Quanto é 7³?", options:["243","343","49","512"], correct:"343" },
+    { type:"QUIZ", text:"Qual filme ganhou o Oscar de Melhor Filme em 2020?", options:["Coringa","1917","Parasita","Era uma vez em Hollywood"], correct:"Parasita" },
+    { type:"QUIZ", text:"Quem canta 'Blinding Lights'?", options:["Drake","The Weeknd","Post Malone","Justin Bieber"], correct:"The Weeknd" },
+    { type:"QUIZ", text:"Qual é o console do jogo 'Halo'?", options:["PlayStation","Xbox","Nintendo","Sega"], correct:"Xbox" },
+    { type:"QUIZ", text:"Quem foi o primeiro presidente do Brasil?", options:["Getúlio Vargas","Deodoro da Fonseca","Floriano Peixoto","JK"], correct:"Deodoro da Fonseca" },
+    { type:"QUIZ", text:"Qual é o oceano mais profundo?", options:["Índico","Pacífico","Atlântico","Ártico"], correct:"Pacífico" },
+    { type:"QUIZ", text:"Qual planeta é conhecido como 'Planeta Vermelho'?", options:["Vênus","Júpiter","Marte","Saturno"], correct:"Marte" },
+    { type:"QUIZ", text:"Quanto é 15²?", options:["215","200","225","250"], correct:"225" },
+    { type:"QUIZ", text:"Quem dirigiu 'O Iluminado'?", options:["Stanley Kubrick","Spielberg","Tarantino","Scorsese"], correct:"Stanley Kubrick" },
+    { type:"QUIZ", text:"Qual é o nome do martelo do Thor?", options:["Mjolnir","Stormbreaker","Gungnir","Hela"], correct:"Mjolnir" },
+    { type:"QUIZ", text:"Qual empresa criou o game 'The Sims'?", options:["Ubisoft","EA Games","Rockstar","Bethesda"], correct:"EA Games" },
+    { type:"QUIZ", text:"Quem libertou os escravos no Brasil?", options:["Dom Pedro II","Princesa Isabel","Tiradentes","Getúlio Vargas"], correct:"Princesa Isabel" },
+    { type:"QUIZ", text:"Qual é a capital da Austrália?", options:["Sydney","Melbourne","Canberra","Brisbane"], correct:"Canberra" },
+    { type:"QUIZ", text:"Qual elemento químico tem símbolo Fe?", options:["Ferro","Flúor","Fênix","Frâncio"], correct:"Ferro" },
+    { type:"QUIZ", text:"Quanto é 40% de 200?", options:["60","80","100","120"], correct:"80" },
+    { type:"QUIZ", text:"Quem interpreta Deadpool?", options:["Ryan Reynolds","Hugh Jackman","Chris Pratt","Tom Hardy"], correct:"Ryan Reynolds" },
+    { type:"QUIZ", text:"Quem é o criador do Mickey Mouse?", options:["Stan Lee","Walt Disney","Jim Henson","Tex Avery"], correct:"Walt Disney" },
+    { type:"QUIZ", text:"Qual jogo tem o personagem 'Geralt de Rivia'?", options:["Skyrim","Dark Souls","The Witcher","Dragon Age"], correct:"The Witcher" },
+    { type:"QUIZ", text:"Quando começou a Primeira Guerra Mundial?", options:["1914","1939","1898","1920"], correct:"1914" },
+    { type:"QUIZ", text:"O Monte Everest fica em qual continente?", options:["Ásia","Europa","América","África"], correct:"Ásia" },
+    { type:"QUIZ", text:"Qual é o tecido responsável por bombear sangue?", options:["Muscular","Epitelial","Cardíaco","Conjuntivo"], correct:"Cardíaco" },
+    { type:"QUIZ", text:"Quanto é 3/4 de 100?", options:["50","60","70","75"], correct:"75" },
+    { type:"QUIZ", text:"Qual filme tem a frase 'Luke, eu sou seu pai'?", options:["Star Wars V","Star Wars IV","Star Wars VI","Rogue One"], correct:"Star Wars V" },
+    {type:"QUIZ", text:"Qual banda é famosa por 'Bohemian Rhapsody'?", options:["Queen","Beatles","Pink Floyd","Rolling Stones"], correct:"Queen" },
+    {type:"QUIZ", text:"Qual jogo tem a cidade de Los Santos?", options:["Cyberpunk 2077","GTA V","Mafia II","Saints Row"], correct:"GTA V" },
+    {type:"QUIZ", text:"Quem foi o líder nazista da Alemanha?", options:["Hitler","Mussolini","Stalin","Churchill"], correct:"Hitler" },
+    {type:"QUIZ", text:"Qual é o maior rio do mundo?", options:["Nilo","Amazonas","Yangtzé","Mississippi"], correct:"Amazonas" },
+    {type:"QUIZ", text:"O que mede o pH?", options:["Acidez","Densidade","Velocidade","Energia"], correct:"Acidez" },
+    {type:"QUIZ", text:"Quanto é 9 vezes 7?", options:["56","63","72","81"], correct:"63" },
+    {type:"QUIZ", text:"Quem dirigiu 'A Origem'?", options:["Christopher Nolan","Tarantino","James Cameron","Scorsese"], correct:"Christopher Nolan" },
+    {type:"QUIZ", text:"Qual é o personagem principal de Stranger Things?", options:["Eleven","Dustin","Max","Eddie"], correct:"Eleven" },
+    {type:"QUIZ", text:"Quem é o criador de Minecraft?", options:["Markus Persson","Bill Gates","Tim Sweeney","Gabe Newell"], correct:"Markus Persson" },
+    {type:"QUIZ", text:"Quando ocorreu o descobrimento da América?", options:["1492","1500","1300","1620"], correct:"1492" },
+    {type:"QUIZ", text:"Qual é a capital da Noruega?", options:["Oslo","Copenhague","Estocolmo","Helsinque"], correct:"Oslo" },
+    {type:"QUIZ", text:"Qual planeta possui anéis mais visíveis?", options:["Terra","Júpiter","Saturno","Netuno"], correct:"Saturno" },
+    {type:"QUIZ", text:"Quanto é 18 ÷ 2?", options:["6","8","9","12"], correct:"9" },
+    {type:"QUIZ", text:"Qual filme tem o personagem 'Coringa' interpretado por Joaquin Phoenix?", options:["Batman Begins","Coringa","O Cavaleiro das Trevas","Esquadrão Suicida"], correct:"Coringa" },
+    {type:"QUIZ", text:"Qual série contém o personagem 'Rick Grimes'?", options:["The Boys","Stranger Things","The Walking Dead","Game of Thrones"], correct:"The Walking Dead" }
+];
+
+const LISTA_VF = [
+    {type:"VF", text:"A água ferve a 100 graus Celsius.", correct:"V"},
+    {type:"VF", text:"O Sol gira em torno da Terra.", correct:"F"},
+    {type:"VF", text:"O morcego é uma ave.", correct:"F"},
+{type:"VF", text:"A Grécia Antiga é considerada o berço da democracia.", correct:"V"},
+{type:"VF", text:"O Monte Everest fica localizado no continente europeu.", correct:"F"},
+{type:"VF", text:"No xadrez, a rainha é a peça mais poderosa do jogo.", correct:"V"},
+{type:"VF", text:"O filme 'Avatar' foi dirigido por Steven Spielberg.", correct:"F"},
+{type:"VF", text:"A água ferve a 100°C ao nível do mar.", correct:"V"},
+{type:"VF", text:"O PlayStation 2 é o console mais vendido da história.", correct:"V"},
+{type:"VF", text:"O Oceano Atlântico é o maior oceano do mundo.", correct:"F"},
+{type:"VF", text:"Albert Einstein ganhou o Nobel pelo desenvolvimento da Teoria da Relatividade.", correct:"F"},
+{type:"VF", text:"O maior país do mundo em território é a Rússia.", correct:"V"},
+{type:"VF", text:"Minecraft foi lançado originalmente em 2009.", correct:"V"},
+{type:"VF", text:"Os pandas são carnívoros, apesar de comerem principalmente bambu.", correct:"V"},
+{type:"VF", text:"O Sol é uma estrela do tipo anã amarela.", correct:"V"},
+{type:"VF", text:"O filme 'Titanic' ganhou 11 Oscars.", correct:"V"},
+{type:"VF", text:"O Brasil possui 28 estados.", correct:"F"},
+{type:"VF", text:"As pirâmides do Egito foram usadas como túmulos para faraós.", correct:"V"},
+{type:"VF", text:"O Pokémon Pikachu é do tipo Fogo.", correct:"F"},
+{type:"VF", text:"O rio Nilo é considerado um dos mais extensos do mundo.", correct:"V"},
+{type:"VF", text:"A Antártida é o continente mais frio do planeta.", correct:"V"},
+{type:"VF", text:"Os golfinhos são mamíferos.", correct:"V"},
+{type:"VF", text:"A muralha da China é visível do espaço a olho nu.", correct:"F"},
+{type:"VF", text:"Mario, da Nintendo, originalmente era chamado de Jumpman.", correct:"V"},
+{type:"VF", text:"A Amazônia está localizada inteiramente no Brasil.", correct:"F"},
+{type:"VF", text:"O oxigênio é o gás mais abundante na atmosfera da Terra.", correct:"F"},
+{type:"VF", text:"O primeiro filme de Star Wars foi lançado em 1977.", correct:"V"},
+{type:"VF", text:"O metal mais leve do mundo é o alumínio.", correct:"F"},
+{type:"VF", text:"A nota musical mais aguda é chamada de dó sustenido.", correct:"F"},
+{type:"VF", text:"O ser humano possui 206 ossos na fase adulta.", correct:"V"},
+{type:"VF", text:"Os tubarões existem antes das árvores surgirem na Terra.", correct:"V"},
+{type:"VF", text:"O Google foi fundado em uma garagem.", correct:"V"},
+{type:"VF", text:"O maior planeta do Sistema Solar é Saturno.", correct:"F"},
+{type:"VF", text:"O tecido cerebral humano não possui receptores de dor.", correct:"V"},
+{type:"VF", text:"A capital da Austrália é Sydney.", correct:"F"},
+{type:"VF", text:"O DNA está presente apenas nos seres humanos.", correct:"F"},
+{type:"VF", text:"O jogo The Witcher 3 foi lançado em 2015.", correct:"V"},
+{type:"VF", text:"A Arábia Saudita é o país que mais produz petróleo no mundo.", correct:"F"},
+{type:"VF", text:"Os camelos têm duas pálpebras para se proteger da areia.", correct:"F"},
+{type:"VF", text:"O ser humano já pisou na Lua seis vezes durante o programa Apollo.", correct:"V"},
+{type:"VF", text:"Shrek é originalmente baseado em um livro.", correct:"V"},
+{type:"VF", text:"A febre é considerada quando a temperatura corporal ultrapassa 37°C.", correct:"F"},
+{type:"VF", text:"O maior deserto do mundo é o Saara.", correct:"F"},
+{type:"VF", text:"Em média, o coração humano bate cerca de 100 mil vezes por dia.", correct:"V"},
+{type:"VF", text:"O kiwi (fruta) é originário do Brasil.", correct:"F"},
+{type:"VF", text:"O primeiro console da Nintendo foi o NES.", correct:"F"},
+{type:"VF", text:"A lua Europa pertence ao planeta Júpiter.", correct:"V"},
+{type:"VF", text:"A baleia-azul é o maior animal que já existiu na Terra.", correct:"V"},
+{type:"VF", text:"O polo Norte é coberto por gelo e não é um continente.", correct:"V"},
+{type:"VF", text:"O fogo não tem sombra.", correct:"V"},
+{type:"VF", text:"O Canadá é o segundo maior país do mundo em área territorial.", correct:"V"},
+{type:"VF", text:"A Mona Lisa foi pintada por Vincent van Gogh.", correct:"F"},
+
+];
+
+
+const LISTA_QCM = [
+    {type:"QCM", text:"Quantos litros de água (aprox) cabem numa piscina olímpica?", correct:2500000},
+    {type:"QCM", text:"Qual a distância em km da Terra ao Sol (média em milhões)?", correct:149},
+    {type:"QCM", text:"Quantos dias vive uma formiga operária (média)?", correct:45},
+    {type:"QCM", text:"Qual a altura do Monte Everest em metros?", correct:8848},
+    {type:"QCM", text:"Quantos litros tem uma piscina olímpica?", correct:2500000},
+    {type:"QCM", text:"Quantos ossos tem o corpo humano adulto?", correct:206},
+    {type:"QCM", text:"Qual a velocidade máxima de um guepardo (km/h)?", correct: 120},
+    {type:"QCM", text:"Quantos quilômetros tem a Muralha da China?", correct: 21196},
+    {type:"QCM", text:"Qual a altura do Monte Everest (m)?", correct: 8848},
+    {type:"QCM", text:"Em que ano a internet começou a ser comercializada no Brasil?", correct:1995},
+    {type:"QCM", text:"Quantos países existem no mundo?", correct:195},
+    {type:"QCM", text:"Qual é a profundidade máxima do oceano (Fossa das Marianas)?", correct: 11034},
+    {type:"QCM", text:"Quantas palavras a língua portuguesa possui aproximadamente?", correct: 400000},
+    {type:"QCM", text:"Quantos decibéis tem um jato durante a decolagem?", correct:140},
+    {type:"QCM", text:"Qual é a idade estimada da Terra?", correct: 4540000000},
+    {type:"QCM", text:"Quantas vezes por minuto um beija-flor bate as asas?", correct: 70},
+    {type:"QCM", text:"Quantos litros de ar uma pessoa respira por dia?", correct: 11000},
+    {type:"QCM", text:"Quantos quilômetros tem uma maratona?", correct: 42195},
+    {type:"QCM", text:"Qual a velocidade do som ao nível do mar (km/h)?", correct: 1235},
+    {type:"QCM", text:"Quantos quilômetros a luz percorre em 1 ano (1 ano-luz)?", correct: 9460000000000},
+    {type:"QCM", text:"Qual é a massa aproximada da Via Láctea?", correct: 1500000000000},
+    {type:"QCM", text:"Quantos átomos existem aproximadamente em um ser humano adulto?", correct: 7000000000000000000000000000},
+    {type:"QCM", text:"Qual a distância média entre a Terra e o Sol?", correct: 149600000},
+    {type:"QCM", text:"Quantas estrelas existem no universo observável aproximadamente?", correct: 10000000000000000000}
+];
+
+// 3. COMBINAÇÃO FINAL DAS TAREFAS
+
+const TASKS_LIGHT = [
+    ...LISTA_QUIZ,
+    ...LISTA_VF,
+    ...LISTA_QCM,
+
+    {type:"P.P.T", text:"Pedra, Papel ou Tesoura."}
+];
+
+const TASKS_HARD = [
+    {type:"T.O", text:"Traga um objeto. (O narrador escolhe o objeto.)", mode:"1v1"},
+    {type:"RESPONDA?", text:"Responda a pergunta do outro apenas com outra pergunta", mode:"1v1"},
+    {type:"EQUILÍBRIO", text:"Equilibrar com uma perna e olhos fechados", mode:"1v1"},
+    {type:"PISCAR", text:"Quem piscar primeiro perde", mode:"1v1"},
+    
+    {type:"TOQUE", text:"Adivinhe o toque", mode:"2v2"},
+    {type:"PRECISÃO", text:"Transporte um objeto de costas pra sua dupla", mode:"2v2"},
+    {type:"TELEPATIA", text:"Acerte o número da sua dupla", mode:"2v2"},
+    {type:"REAÇÃO", text:"Siga as instruções na tela.", mode:"2v2"},
+    {type:"VENENO", text:"Elimine todas as casas da outra dupla, menos as...", mode:"2v2"},
+    {type:"MIMICA", text:"Siga as instruções na tela.", mode:"2v2"},
+];
+
+let ACTIVE_POOL = TASKS_LIGHT;
+let MATCHES = [];
+let ELIMINATED_ORDER = []; 
+let CURRENT_MID = null;
+let SELECTED_WINNER = null;
+let CURRENT_MODE_SIZE = 1;
+
+// VARIABLES FOR GAME SELECTION
+let ALLOWED_TYPES = []; // Empty means ALL ALLOWED
+
+let MIMICA_TIMERS = { p1: null, p2: null, timeP1: 20, timeP2: 20 };
+let MIMICA_STATE = { p1: {theme:null, word:null}, p2: {theme:null, word:null} };
+let TELEPATIA_TARGETS = { p1: null, p2: null };
+let VENENO_STATE = {
+    phase: 'setup',
+    turn: 'p1',
+    p1: { lives: 2, poisons: [], safeCount: 0, grid: [] },
+    p2: { lives: 2, poisons: [], safeCount: 0, grid: [] }
+};
+let REACAO_STATE = { p1Actor: null, p2Actor: null };
+let TOQUE_STATE = { p1Guider: null, p2Guider: null };
+
+function nav(s) {
+    document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+    document.getElementById('screen-'+s).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById('btn-'+s).classList.add('active');
+    if(s==='bracket') renderBracket();
+}
+
+function updateCount() {
+    let raw = document.getElementById('playerInput').value;
+    let count = raw.split('\n').filter(x => x.trim() !== '').length;
+    document.getElementById('p-count').innerText = count + (count === 1 ? ' Participante' : ' Participantes');
+}
+
+function setDifficulty(level) {
+    if(level === 'light') {
+        ACTIVE_POOL = TASKS_LIGHT;
+        document.getElementById('btn-light').classList.add('active');
+        document.getElementById('btn-hard').classList.remove('active');
+    } else {
+        ACTIVE_POOL = TASKS_HARD;
+        document.getElementById('btn-hard').classList.add('active');
+        document.getElementById('btn-light').classList.remove('active');
+    }
+    ALLOWED_TYPES = []; // Reset filter on diff change
+}
+
+function resetAll() {
+    if(MATCHES.length > 0 && !confirm("Tem certeza que deseja resetar tudo? O torneio atual será perdido.")) return;
+    MATCHES = [];
+    ELIMINATED_ORDER = [];
+    document.getElementById('champ-overlay').style.display = 'none';
+    nav('setup');
+}
+
+/* GAME SELECTOR LOGIC */
+function openGameSelector() {
+    let container = document.getElementById('game-list-container');
+    container.innerHTML = "";
+
+    // Get unique types from active pool
+    let allTypes = [...new Set(ACTIVE_POOL.map(t => t.type))];
+    
+    allTypes.forEach(type => {
+        // Check modes for this type
+        let sample = ACTIVE_POOL.find(t => t.type === type);
+        let modeLabel = "";
+        if(sample.mode === '1v1') modeLabel = '<span class="tag-mode">1v1</span>';
+        if(sample.mode === '2v2') modeLabel = '<span class="tag-mode">2v2</span>';
+
+        let checked = (ALLOWED_TYPES.length === 0 || ALLOWED_TYPES.includes(type)) ? 'checked' : '';
+
+        let div = document.createElement('div');
+        div.className = 'selector-item';
+        div.innerHTML = `
+            <input type="checkbox" id="chk-${type}" value="${type}" ${checked}>
+            <label for="chk-${type}" style="flex:1; cursor:pointer;">${type}</label>
+            ${modeLabel}
+        `;
+        container.appendChild(div);
+    });
+
+    document.getElementById('selector-overlay').style.display = 'flex';
+}
+
+function selectAllGames() {
+    document.querySelectorAll('#game-list-container input').forEach(el => el.checked = true);
+}
+
+function saveGameSelection() {
+    let checkboxes = document.querySelectorAll('#game-list-container input');
+    let selected = [];
+    let allChecked = true;
+
+    checkboxes.forEach(cb => {
+        if(cb.checked) selected.push(cb.value);
+        else allChecked = false;
+    });
+
+    if(selected.length === 0) return alert("Selecione pelo menos um jogo!");
+
+    if(allChecked) ALLOWED_TYPES = []; // Reset to ALL
+    else ALLOWED_TYPES = selected;
+
+    document.getElementById('selector-overlay').style.display = 'none';
+}
+
+function initTournament(teamSize) {
+    CURRENT_MODE_SIZE = teamSize;
+    let raw = document.getElementById('playerInput').value.trim();
+    if(!raw) return alert("Insira os nomes!");
+    let players = raw.split('\n').map(x=>x.trim()).filter(x=>x);
+    
+    // Validate if we have games available for this mode
+    let testTask = getNewTask(); // Should use filters
+    // getNewTask uses ACTIVE_POOL, CURRENT_MODE_SIZE and ALLOWED_TYPES.
+    // If it returns a fallback from LIGHT, it means strict filter failed or pool empty.
+    // But our getNewTask has a fallback to LIGHT.
+    // Let's check if user selected specific types that are incompatible.
+    
+    if(ALLOWED_TYPES.length > 0) {
+        // Check if any of the allowed types matches the current mode
+        let compatible = ACTIVE_POOL.filter(t => ALLOWED_TYPES.includes(t.type));
+        let modeCompatible = compatible.filter(t => !t.mode || t.mode === 'any' || (teamSize === 1 && t.mode === '1v1') || (teamSize === 2 && t.mode === '2v2'));
+        
+        if(modeCompatible.length === 0) {
+            return alert(`Você selecionou apenas jogos incompatíveis com o modo ${teamSize === 1 ? '1v1' : '2v2'}! Por favor, ajuste a seleção.`);
+        }
+    }
+
+    if(teamSize===2) {
+        if(players.length%2!==0) return alert("Número ímpar de jogadores para duplas!");
+        players = players.sort(()=>Math.random()-0.5);
+        let pairs=[]; 
+        for(let i=0;i<players.length;i+=2) pairs.push(players[i]+" & "+players[i+1]);
+        players=pairs;
+    }
+    
+    if(players.length<2) return alert("Mínimo 2 participantes.");
+    
+    players.sort(()=>Math.random()-0.5);
+    ELIMINATED_ORDER = [];
+    generateBracket(players);
+    nav('bracket');
+}
+
+/* CORE GENERATOR */
+function generateBracket(players) {
+    MATCHES = [];
+    let mid = 1;
+    let power = 1; 
+    while(power < players.length) power *= 2;
+    let totalSlots = power;
+    
+    let totalByes = power - players.length;
+    let autoMatches = totalByes;
+    
+    let seeding = [];
+    for(let i=0; i<autoMatches; i++) {
+        seeding.push(players[i]);
+        seeding.push("BYE");
+    }
+    for(let i=autoMatches; i<players.length; i++) {
+        seeding.push(players[i]);
+    }
+    
+    let wRounds = [];
+    let numWRounds = Math.log2(totalSlots);
+    let wr1 = [];
+    for(let i=0; i<totalSlots/2; i++) {
+        let m = createMatch(mid++, `Winner R1`, seeding[i*2], seeding[i*2+1]);
+        wr1.push(m);
+    }
+    wRounds.push(wr1);
+
+    for(let r=1; r<numWRounds; r++) {
+        let prev = wRounds[r-1];
+        let curr = [];
+        for(let i=0; i<prev.length/2; i++) {
+            let m = createMatch(mid++, `Winner R${r+1}`, null, null);
+            prev[2*i].nextWin = {id: m.id, slot: 1};
+            prev[2*i+1].nextWin = {id: m.id, slot: 2};
+            curr.push(m);
+        }
+        wRounds.push(curr);
+    }
+
+    let lRounds = [];
+    let lr1 = [];
+    let wr1_matches = wRounds[0];
+    for(let i=0; i<wr1_matches.length/2; i++) {
+        let m = createMatch(mid++, `Lower R1`, null, null);
+        wr1_matches[2*i].nextLose = {id: m.id, slot: 1};
+        wr1_matches[2*i+1].nextLose = {id: m.id, slot: 2};
+        lr1.push(m);
+    }
+    if(lr1.length > 0) lRounds.push(lr1);
+
+    let prevLRound = lr1;
+    for(let wIdx=1; wIdx < numWRounds; wIdx++) {
+        let wRound = wRounds[wIdx];
+        if(wRound.length === 0) break;
+        
+        let repescRound = [];
+        for(let i=0; i<wRound.length; i++) {
+            let m = createMatch(mid++, `Lower R${lRounds.length+1} (Rep)`, null, null);
+            repescRound.push(m);
+            if(prevLRound[i]) prevLRound[i].nextWin = {id: m.id, slot: 1};
+            wRound[i].nextLose = {id: m.id, slot: 2};
+        }
+        lRounds.push(repescRound);
+        prevLRound = repescRound;
+        
+        if(repescRound.length > 1) {
+            let consolRound = [];
+            for(let i=0; i<repescRound.length/2; i++) {
+                let m = createMatch(mid++, `Lower R${lRounds.length+1}`, null, null);
+                consolRound.push(m);
+                repescRound[2*i].nextWin = {id: m.id, slot: 1};
+                repescRound[2*i+1].nextWin = {id: m.id, slot: 2};
+            }
+            lRounds.push(consolRound);
+            prevLRound = consolRound;
+        }
+    }
+
+    let gf = createMatch(mid++, "GRAND FINAL", null, null);
+    let wFinal = wRounds[wRounds.length-1][0];
+    wFinal.nextWin = {id: gf.id, slot: 1};
+    if(lRounds.length > 0) {
+        let lFinal = lRounds[lRounds.length-1][0];
+        lFinal.nextWin = {id: gf.id, slot: 2};
+    }
+
+    MATCHES.forEach(m => checkAutoPass(m));
+}
+
+function createMatch(id, label, p1, p2) {
+    let t = getNewTask();
+    let m = {
+        id: id, label: label,
+        p1: p1, p2: p2,
+        winner: null,
+        task: t,
+        nextWin: null, nextLose: null,
+        status: 'pending'
+    };
+    MATCHES.push(m);
+    return m;
+}
+
+function getNewTask() {
+    // 1. Filter by Mode (1v1/2v2)
+    let modeFiltered = ACTIVE_POOL.filter(t => {
+        if (!t.mode || t.mode === 'any') return true; 
+        if (CURRENT_MODE_SIZE === 1 && t.mode === '1v1') return true;
+        if (CURRENT_MODE_SIZE === 2 && t.mode === '2v2') return true;
+        return false; 
+    });
+
+    // 2. Filter by Selected Types (if any)
+    if(ALLOWED_TYPES.length > 0) {
+        modeFiltered = modeFiltered.filter(t => ALLOWED_TYPES.includes(t.type));
+    }
+
+    // Safety fallback: If empty, use basic light tasks compatible with mode
+    if(modeFiltered.length === 0) {
+        modeFiltered = TASKS_LIGHT.filter(t => {
+            if (!t.mode || t.mode === 'any') return true;
+            if (CURRENT_MODE_SIZE === 1 && t.mode === '1v1') return true;
+            return false;
+        });
+    }
+
+    let types = [...new Set(modeFiltered.map(item => item.type))];
+    let randomType = types[Math.floor(Math.random() * types.length)];
+    let possibleTasks = modeFiltered.filter(item => item.type === randomType);
+    return JSON.parse(JSON.stringify(possibleTasks[Math.floor(Math.random() * possibleTasks.length)]));
+}
+
+function getMatch(id) { return MATCHES.find(m=>m.id===id); }
+
+function checkAutoPass(m) {
+    if(m.status === 'finished') return;
+    let w = null;
+    if(m.p1==='BYE' && m.p2 && m.p2!=='BYE') w = m.p2;
+    else if(m.p2==='BYE' && m.p1 && m.p1!=='BYE') w = m.p1;
+    else if(m.p1==='BYE' && m.p2==='BYE') w = 'BYE';
+    if(w) confirmMatchWin(m.id, w, true); 
+}
+
+function confirmMatchWin(mid, winnerName, silent = false) {
+    let m = getMatch(mid);
+    if(m.status === 'finished') return;
+    
+    m.winner = winnerName;
+    m.status = 'finished';
+    let loserName = (m.p1 === winnerName) ? m.p2 : m.p1;
+    
+    if(m.label.includes("Lower") && loserName !== 'BYE') ELIMINATED_ORDER.push(loserName);
+    if(m.label === "GRAND FINAL") {
+        if(loserName !== 'BYE') ELIMINATED_ORDER.push(loserName);
+        if(winnerName !== 'BYE') ELIMINATED_ORDER.push(winnerName); 
+    }
+
+    if(m.nextWin) {
+        let target = getMatch(m.nextWin.id);
+        if(target) {
+            if(m.nextWin.slot === 1) target.p1 = winnerName;
+            else target.p2 = winnerName;
+            checkAutoPass(target);
+        }
+    } else {
+        if(winnerName !== 'BYE') { showChamp(winnerName); return; }
+    }
+    
+    if(m.nextLose) {
+        let target = getMatch(m.nextLose.id);
+        if(target) {
+            if(m.nextLose.slot === 1) target.p1 = loserName;
+            else target.p2 = loserName;
+            checkAutoPass(target);
+        }
+    }
+    
+    updateFab();
+    if(!silent && winnerName !== 'BYE' && loserName !== 'BYE') showMatchResult(m, winnerName, loserName);
+}
+
+function showMatchResult(m, winner, loser) {
+    let winText = "Avança de Fase";
+    let loseText = "Desce para a Lower";
+    if(m.label.includes("Lower")) {
+        winText = "Avança na Repescagem";
+        loseText = "Eliminado";
+    }
+    document.getElementById('res-win-name').innerText = winner;
+    document.getElementById('res-win-status').innerText = winText;
+    document.getElementById('res-lose-name').innerText = loser;
+    document.getElementById('res-lose-status').innerText = loseText;
+    document.getElementById('result-overlay').style.display = 'flex';
+}
+
+function showTieResult(bothRight) {
+    let msg = bothRight ? "Os 2 Acertaram!" : "Os 2 Erraram!";
+    document.getElementById('tie-msg-title').innerText = msg;
+    document.getElementById('tie-overlay').style.display = 'flex';
+}
+
+function closeResult() {
+    document.getElementById('result-overlay').style.display = 'none';
+    nav('bracket');
+}
+
+function closeTie() {
+    document.getElementById('tie-overlay').style.display = 'none';
+}
+
+/* ADDED: Manual Tie Logic */
+function confirmTie() {
+    if(confirm("Confirmar EMPATE? Uma nova brincadeira será sorteada.")) {
+        let m = getMatch(CURRENT_MID);
+        document.getElementById('tie-msg-title').innerText = "Empate Manual";
+        document.getElementById('tie-overlay').style.display = 'flex';
+        m.task = getNewTask();
+        renderTaskUI(m);
+    }
+}
+
+function openRules() {
+    let m = getMatch(CURRENT_MID);
+    let type = m.task.type;
+    let text = GAME_RULES[type] || "Siga as instruções do narrador.";
+    document.getElementById('rules-text').innerText = text;
+    document.getElementById('rules-overlay').style.display = 'flex';
+}
+
+function closeRules() {
+    document.getElementById('rules-overlay').style.display = 'none';
+}
+
+function renderBracket() {
+    let scroll = document.getElementById('bracket-scroll');
+    scroll.innerHTML = "";
+    
+    let wMatches = MATCHES.filter(m => m.label.includes('Winner'));
+    let lMatches = MATCHES.filter(m => m.label.includes('Lower'));
+    let fMatches = MATCHES.filter(m => m.label.includes('FINAL'));
+    
+    let wContainer = document.createElement('div');
+    wContainer.className = 'bracket-section';
+    wContainer.innerHTML = `<div class="section-title" style="color:var(--win-color)">WINNER BRACKET</div>`;
+    let wTree = document.createElement('div');
+    wTree.className = 'winners-container';
+    let wGroups = {};
+    wMatches.forEach(m => {
+        if(!wGroups[m.label]) wGroups[m.label] = [];
+        wGroups[m.label].push(m);
+    });
+    Object.values(wGroups).forEach(colMatches => {
+        let col = document.createElement('div');
+        col.className = 'round-col';
+        colMatches.forEach(m => col.appendChild(createMatchNode(m)));
+        wTree.appendChild(col);
+    });
+    if(fMatches.length > 0) {
+        let col = document.createElement('div');
+        col.className = 'round-col';
+        col.style.marginTop = "50px"; 
+        col.appendChild(createMatchNode(fMatches[0]));
+        wTree.appendChild(col);
+    }
+    wContainer.appendChild(wTree);
+    scroll.appendChild(wContainer);
+    
+    if(lMatches.length > 0) {
+        let lContainer = document.createElement('div');
+        lContainer.className = 'bracket-section';
+        lContainer.innerHTML = `<div class="section-title" style="color:var(--lose-color); margin-top:40px;">REPESCAGEM (LOWER)</div>`;
+        let lTree = document.createElement('div');
+        lTree.className = 'lower-container';
+        let lGroups = {};
+        lMatches.forEach(m => {
+            if(!lGroups[m.label]) lGroups[m.label] = [];
+            lGroups[m.label].push(m);
+        });
+        Object.values(lGroups).forEach(colMatches => {
+            let col = document.createElement('div');
+            col.className = 'round-col';
+            colMatches.forEach(m => col.appendChild(createMatchNode(m)));
+            lTree.appendChild(col);
+        });
+        lContainer.appendChild(lTree);
+        scroll.appendChild(lContainer);
+    }
+}
+
+function createMatchNode(m) {
+    let el = document.createElement('div');
+    el.className = `match-node ${m.status==='finished'?'finished':''}`;
+    if(m.status==='pending' && m.p1 && m.p2) el.classList.add('active-ready');
+    el.onclick = () => openMatch(m.id);
+    let p1c = (m.winner===m.p1 && m.p1) ? 'winner' : (m.winner ? 'loser' : '');
+    let p2c = (m.winner===m.p2 && m.p2) ? 'winner' : (m.winner ? 'loser' : '');
+    el.innerHTML = `
+        <div class="m-header"><span>#${m.id}</span></div> 
+        <div class="p-row ${p1c}"><span>${m.p1||'-'}</span></div>
+        <div class="p-row ${p2c}"><span>${m.p2||'-'}</span></div>
+    `;
+    return el;
+}
+
+function openMatch(mid) {
+    let m = getMatch(mid);
+    if(!m || !m.p1 || !m.p2 || m.status === 'finished') return;
+    
+    CURRENT_MID = mid;
+    SELECTED_WINNER = null;
+    nav('match');
+    
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('match-ui').style.display = 'flex';
+    document.getElementById('m-label').innerText = m.label;
+    
+    renderTaskUI(m);
+}
+
+function hideMySelection(el, indId) {
+    let indicator = document.getElementById(indId);
+    if(el.value !== "") {
+        el.classList.add("secret-mode");
+        indicator.classList.add("visible");
+    } else {
+        el.classList.remove("secret-mode");
+        indicator.classList.remove("visible");
+    }
+}
+
+function parseFlexibleNumber(str) {
+    if(!str) return NaN;
+    let s = str.toLowerCase().trim();
+    let mult = 1;
+
+    if(s.includes('bi')) mult = 1000000000;
+    else if(s.includes('mi')) mult = 1000000;
+    else if(s.includes('mil')) mult = 1000;
+
+    let numPart = s.replace(/[^0-9.,-]/g, '').trim();
+
+    if(mult > 1) {
+        numPart = numPart.replace(',', '.');
+    } else {
+        numPart = numPart.replace(/\./g, '').replace(',', '.');
+    }
+
+    return parseFloat(numPart) * mult;
+}
+
+function formatNumberString(numStr) {
+    if(/[a-zA-Z]/.test(numStr)) return numStr;
+    let value = numStr.replace(/\D/g, "");
+    return value.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function formatInput(el) {
+    el.value = formatNumberString(el.value);
+}
+
+/* MIMICA LOGIC */
+function drawMimicaTheme(team) {
+    let themeObj = MIMICA_TOPICS[Math.floor(Math.random() * MIMICA_TOPICS.length)];
+    MIMICA_STATE[team].theme = themeObj;
+    document.getElementById(`mim-theme-${team}`).innerText = themeObj.theme;
+    document.getElementById(`mim-word-${team}`).innerText = "CLIQUE P/ REVELAR";
+    document.getElementById(`mim-word-${team}`).classList.remove('revealed');
+}
+
+function drawMimicaWord(team) {
+    let themeObj = MIMICA_STATE[team].theme;
+    if(!themeObj) return alert("Sorteie o TEMA primeiro!");
+    let word = themeObj.words[Math.floor(Math.random() * themeObj.words.length)];
+    MIMICA_STATE[team].word = word;
+    document.getElementById(`mim-word-${team}`).innerText = word;
+    document.getElementById(`mim-word-${team}`).classList.remove('revealed');
+}
+
+function manageTimer(team) {
+    let el = document.getElementById(`mim-timer-${team}`);
+    if(MIMICA_TIMERS[team]) {
+        clearInterval(MIMICA_TIMERS[team]);
+        MIMICA_TIMERS[team] = null;
+        if(team === 'p1') MIMICA_TIMERS.timeP1 = 20; else MIMICA_TIMERS.timeP2 = 20;
+        el.innerText = 20;
+    } else {
+        MIMICA_TIMERS[team] = setInterval(() => {
+            let t = (team === 'p1') ? --MIMICA_TIMERS.timeP1 : --MIMICA_TIMERS.timeP2;
+            el.innerText = t;
+            if(t <= 0) {
+                clearInterval(MIMICA_TIMERS[team]);
+                MIMICA_TIMERS[team] = null;
+                el.innerText = "00";
+                alert("TEMPO ESGOTADO!");
+            }
+        }, 1000);
+    }
+}
+
+/* TELEPATIA LOGIC */
+function drawTelepatiaNum(team) {
+    let num = Math.floor(Math.random() * 21); 
+    TELEPATIA_TARGETS[team] = num;
+    let el = document.getElementById(`tel-target-${team}`);
+    el.innerText = num;
+    el.classList.remove('revealed');
+}
+
+function verifyTelepatia() {
+    let m = getMatch(CURRENT_MID);
+    
+    let t1 = TELEPATIA_TARGETS.p1;
+    let t2 = TELEPATIA_TARGETS.p2;
+    
+    if(t1 === null || t2 === null) return alert("Ambos os times precisam sortear seus números!");
+    
+    let i1 = document.getElementById('tel-inp-p1');
+    let i2 = document.getElementById('tel-inp-p2');
+    
+    let v1 = parseInt(i1.value);
+    let v2 = parseInt(i2.value);
+    
+    if(isNaN(v1) || isNaN(v2)) return alert("Ambos precisam dar um palpite!");
+    
+    document.getElementById('tel-target-p1').classList.add('revealed');
+    document.getElementById('tel-target-p2').classList.add('revealed');
+    i1.classList.remove("secret-mode");
+    i2.classList.remove("secret-mode");
+    document.getElementById('tel-ind-p1').classList.remove('visible');
+    document.getElementById('tel-ind-p2').classList.remove('visible');
+
+    let diff1 = Math.abs(t1 - v1);
+    let diff2 = Math.abs(t2 - v2);
+    
+    setTimeout(() => {
+        if(diff1 < diff2) {
+            confirmMatchWin(CURRENT_MID, m.p1);
+        } else if(diff2 < diff1) {
+            confirmMatchWin(CURRENT_MID, m.p2);
+        } else {
+             alert("EMPATE! Mesma diferença. Nova rodada de Telepatia.");
+             TELEPATIA_TARGETS = { p1: null, p2: null };
+             renderTaskUI(m);
+        }
+    }, 4000); 
+}
+
+/* REAÇÃO LOGIC */
+function initReacao() {
+    REACAO_STATE = { p1Actor: null, p2Actor: null };
+    document.getElementById('rea-match-1').innerText = "";
+    document.getElementById('rea-match-2').innerText = "";
+    document.getElementById('rea-result').style.display = "none";
+}
+
+function drawReacaoRole(team) {
+    let m = getMatch(CURRENT_MID);
+    let players = (team === 'p1') ? m.p1.split(' & ') : m.p2.split(' & ');
+    
+    if(players.length < 2) players = [players[0] + " (A)", players[0] + " (B)"]; 
+    
+    let actor = players[Math.floor(Math.random() * players.length)];
+    
+    if(team === 'p1') REACAO_STATE.p1Actor = actor;
+    else REACAO_STATE.p2Actor = actor;
+    
+    if(REACAO_STATE.p1Actor && REACAO_STATE.p2Actor) {
+        showReacaoMatchups(m);
+    } else {
+        alert(`${team === 'p1' ? 'TIME 1' : 'TIME 2'}: ${actor} vai fazer o gesto!`);
+    }
+}
+
+function showReacaoMatchups(m) {
+    let p1s = m.p1.split(' & ');
+    let p2s = m.p2.split(' & ');
+    
+    if(p1s.length < 2) p1s = [m.p1];
+    if(p2s.length < 2) p2s = [m.p2];
+
+    let actor1 = REACAO_STATE.p1Actor;
+    let actor2 = REACAO_STATE.p2Actor;
+    
+    let reactor1 = p1s.find(p => p !== actor1) || p1s[0]; 
+    let reactor2 = p2s.find(p => p !== actor2) || p2s[0];
+    
+    let text1 = `${actor1} (Gesto) ➔ ${reactor2} (Reação)`;
+    let text2 = `${actor2} (Gesto) ➔ ${reactor1} (Reação)`;
+    
+    document.getElementById('rea-match-1').innerText = text1;
+    document.getElementById('rea-match-2').innerText = text2;
+    document.getElementById('rea-result').style.display = "block";
+}
+
+/* TOQUE LOGIC */
+function initToque() {
+    TOQUE_STATE = { p1Guider: null, p2Guider: null };
+    document.getElementById('toq-match-1').innerText = "";
+    document.getElementById('toq-match-2').innerText = "";
+    document.getElementById('toq-result').style.display = "none";
+}
+
+function drawToqueRole(team) {
+    let m = getMatch(CURRENT_MID);
+    let players = (team === 'p1') ? m.p1.split(' & ') : m.p2.split(' & ');
+    if(players.length < 2) players = [players[0] + " (A)", players[0] + " (B)"]; 
+    
+    let guider = players[Math.floor(Math.random() * players.length)];
+    
+    if(team === 'p1') TOQUE_STATE.p1Guider = guider;
+    else TOQUE_STATE.p2Guider = guider;
+    
+    if(TOQUE_STATE.p1Guider && TOQUE_STATE.p2Guider) {
+        showToqueMatchups(m);
+    } else {
+        alert(`${team === 'p1' ? 'TIME 1' : 'TIME 2'}: ${guider} vai GUIAR (Tocar)!`);
+    }
+}
+
+function showToqueMatchups(m) {
+    let p1s = m.p1.split(' & ');
+    let p2s = m.p2.split(' & ');
+    if(p1s.length < 2) p1s = [m.p1];
+    if(p2s.length < 2) p2s = [m.p2];
+
+    let guider1 = TOQUE_STATE.p1Guider;
+    let guider2 = TOQUE_STATE.p2Guider;
+    
+    let guesser1 = p1s.find(p => p !== guider1) || p1s[0]; 
+    let guesser2 = p2s.find(p => p !== guider2) || p2s[0];
+    
+    let text1 = `${guider1} (Guia) ➔ ${guesser2} (Adivinha)`;
+    let text2 = `${guider2} (Guia) ➔ ${guesser1} (Adivinha)`;
+    
+    document.getElementById('toq-match-1').innerText = text1;
+    document.getElementById('toq-match-2').innerText = text2;
+    document.getElementById('toq-result').style.display = "block";
+}
+
+/* TRAGA O OBJETO (T.O) LOGIC */
+function drawTOObject() {
+    let obj = TO_OBJECTS[Math.floor(Math.random() * TO_OBJECTS.length)];
+    document.getElementById('to-word').innerText = obj;
+    document.getElementById('to-word').classList.remove('revealed');
+}
+
+/* VENENO LOGIC */
+function initVeneno(m) {
+    VENENO_STATE = {
+        phase: 'setup-p1',
+        turn: 'p1',
+        p1: { lives: 2, poisons: [], safeCount: 0, grid: [0,1,2,3,4,5,6,7,8] }, // 0 to 8
+        p2: { lives: 2, poisons: [], safeCount: 0, grid: [0,1,2,3,4,5,6,7,8] }
+    };
+
+    renderVenenoGrid('p1', true); 
+    renderVenenoGrid('p2', false); 
+
+    document.getElementById('ven-name-p1').innerText = m.p1;
+    document.getElementById('ven-name-p2').innerText = m.p2;
+    document.getElementById('v-lives-p1').innerText = "❤❤";
+    document.getElementById('v-lives-p2').innerText = "❤❤";
+    
+    updateVenenoStatus("Fase de Preparação: " + m.p1 + " escolha 3 casas com veneno.");
+    
+    document.getElementById('v-col-p1').classList.remove('turn-active');
+    document.getElementById('v-col-p2').classList.remove('turn-active');
+    document.getElementById('btn-ven-confirm-p1').style.display = 'block';
+    document.getElementById('btn-ven-confirm-p2').style.display = 'none';
+    
+    document.querySelectorAll('.blur-overlay').forEach(e => e.remove());
+}
+
+function renderVenenoGrid(team, interactive) {
+    let gridEl = document.getElementById(`v-grid-${team}`);
+    gridEl.innerHTML = "";
+    
+    for(let i=0; i<9; i++) {
+        let cell = document.createElement('div');
+        cell.className = 'v-cell';
+        cell.id = `v-cell-${team}-${i}`;
+        cell.innerText = i+1;
+        
+        if(interactive) {
+            cell.onclick = () => togglePoisonSetup(team, i);
+        }
+        
+        gridEl.appendChild(cell);
+    }
+}
+
+function togglePoisonSetup(team, index) {
+    if(!VENENO_STATE.phase.includes('setup')) return;
+    
+    let poisons = VENENO_STATE[team].poisons;
+    let cell = document.getElementById(`v-cell-${team}-${index}`);
+
+    if(poisons.includes(index)) {
+        poisons = poisons.filter(p => p !== index);
+        cell.classList.remove('selected-poison');
+    } else {
+        if(poisons.length < 3) {
+            poisons.push(index);
+            cell.classList.add('selected-poison');
+        } else {
+            alert("Você só pode escolher 3 venenos!");
+        }
+    }
+    VENENO_STATE[team].poisons = poisons;
+}
+
+function confirmPoisonSetup(team) {
+    if(VENENO_STATE[team].poisons.length !== 3) return alert("Selecione exatamente 3 casas com veneno!");
+
+    if(team === 'p1') {
+        createBlurOverlay('p1', "VENENOS DEFINIDOS<br>Aguarde o outro time");
+        VENENO_STATE.phase = 'setup-p2';
+        
+        renderVenenoGrid('p2', true);
+        document.getElementById('btn-ven-confirm-p1').style.display = 'none';
+        document.getElementById('btn-ven-confirm-p2').style.display = 'block';
+        
+        let m = getMatch(CURRENT_MID);
+        updateVenenoStatus("Agora: " + m.p2 + " escolha 3 casas com veneno.");
+        
+    } else {
+        createBlurOverlay('p2', "VENENOS DEFINIDOS");
+        document.getElementById('btn-ven-confirm-p2').style.display = 'none';
+        
+        startVenenoGame();
+    }
+}
+
+function createBlurOverlay(team, msg) {
+    let parent = document.getElementById(`v-col-${team}`);
+    let overlay = document.createElement('div');
+    overlay.className = 'blur-overlay';
+    overlay.id = `blur-${team}`;
+    overlay.innerHTML = `<div>${msg}</div><div style="font-size:30px; margin-top:10px;">🔒</div>`;
+    parent.appendChild(overlay);
+}
+
+function startVenenoGame() {
+    VENENO_STATE.phase = 'playing';
+    VENENO_STATE.turn = 'p1'; 
+    
+    setupGameGrid('p1');
+    setupGameGrid('p2');
+    
+    document.querySelectorAll('.blur-overlay').forEach(e => e.remove());
+
+    updateTurnUI();
+}
+
+function setupGameGrid(team) {
+    let gridEl = document.getElementById(`v-grid-${team}`);
+    gridEl.innerHTML = "";
+    for(let i=0; i<9; i++) {
+        let cell = document.createElement('div');
+        cell.className = 'v-cell';
+        cell.id = `play-cell-${team}-${i}`;
+        cell.innerText = i+1;
+        cell.onclick = () => handleVenenoClick(team, i);
+        gridEl.appendChild(cell);
+    }
+}
+
+function updateTurnUI() {
+    let m = getMatch(CURRENT_MID);
+    let turnTeam = VENENO_STATE.turn;
+    let name = (turnTeam === 'p1') ? m.p1 : m.p2;
+    
+    updateVenenoStatus(`VEZ DE: ${name} (Clique no seu número para avançar)`);
+    
+    document.getElementById('v-col-p1').classList.toggle('turn-active', turnTeam === 'p1');
+    document.getElementById('v-col-p2').classList.toggle('turn-active', turnTeam === 'p2');
+    
+    let other = (turnTeam === 'p1') ? 'p2' : 'p1';
+    document.getElementById(`v-grid-${turnTeam}`).style.pointerEvents = 'auto';
+    document.getElementById(`v-grid-${turnTeam}`).style.opacity = '1';
+    
+    document.getElementById(`v-grid-${other}`).style.pointerEvents = 'none';
+    document.getElementById(`v-grid-${other}`).style.opacity = '0.5';
+}
+
+function handleVenenoClick(team, index) {
+    if(VENENO_STATE.phase !== 'playing') return;
+    if(VENENO_STATE.turn !== team) return; 
+
+    let cell = document.getElementById(`play-cell-${team}-${index}`);
+    if(cell.classList.contains('locked')) return; 
+
+    cell.classList.add('locked');
+    
+    let isPoison = VENENO_STATE[team].poisons.includes(index);
+    
+    if(isPoison) {
+        cell.classList.add('poison-revealed');
+        cell.innerText = "☠️";
+        VENENO_STATE[team].lives--;
+        updateLivesUI(team);
+        
+        if(VENENO_STATE[team].lives === 0) {
+            endVenenoGame(team === 'p1' ? 'p2' : 'p1'); 
+            return;
+        } else {
+            alert("BUM! Você pisou no veneno! Perdeu 1 vida.");
+        }
+    } else {
+        cell.classList.add('safe-revealed');
+        cell.innerText = "💎"; 
+        VENENO_STATE[team].safeCount++;
+    }
+
+    if(VENENO_STATE[team].safeCount === 6) {
+        let other = (team === 'p1') ? 'p2' : 'p1';
+        
+        if(VENENO_STATE[other].safeCount === 6) {
+            alert("EMPATE! AMBOS LIMPARAM O CAMPO! Nova rodada.");
+            let m = getMatch(CURRENT_MID);
+            m.task = getNewTask(); 
+            renderTaskUI(m);
+            return;
+        }
+        alert("CAMPO LIMPO! Aguardando o oponente...");
+    }
+
+    VENENO_STATE.turn = (VENENO_STATE.turn === 'p1') ? 'p2' : 'p1';
+    
+    let nextTeam = VENENO_STATE.turn;
+    if(VENENO_STATE[nextTeam].safeCount === 6) {
+        let prevTeam = (nextTeam === 'p1') ? 'p2' : 'p1';
+        if(VENENO_STATE[prevTeam].safeCount === 6 && VENENO_STATE[nextTeam].safeCount === 6) {
+             alert("EMPATE! AMBOS SOBREVIVERAM!");
+             let m = getMatch(CURRENT_MID); m.task = getNewTask(); renderTaskUI(m);
+             return;
+        }
+        
+         if(VENENO_STATE[prevTeam].safeCount < 6 && VENENO_STATE[nextTeam].safeCount === 6) {
+             endVenenoGame(nextTeam); 
+             return;
+         }
+         
+         VENENO_STATE.turn = prevTeam; 
+    }
+
+    updateTurnUI();
+}
+
+function updateLivesUI(team) {
+    let lives = VENENO_STATE[team].lives;
+    let txt = (lives === 2) ? "❤❤" : (lives === 1) ? "❤" : "💀";
+    document.getElementById(`v-lives-${team}`).innerText = txt;
+}
+
+function updateVenenoStatus(msg) {
+    document.getElementById('veneno-status').innerText = msg;
+}
+
+function endVenenoGame(winnerTeam) {
+    let m = getMatch(CURRENT_MID);
+    let winnerName = (winnerTeam === 'p1') ? m.p1 : m.p2;
+    
+    document.querySelectorAll('.selected-poison').forEach(el => {
+        el.classList.add('poison-revealed');
+        el.innerText = "☠️";
+    });
+    
+    setTimeout(() => {
+        alert(`FIM DE JOGO! ${winnerName} VENCEU NO VENENO!`);
+        confirmMatchWin(CURRENT_MID, winnerName);
+    }, 500);
+}
+
+function renderTaskUI(m) {
+    document.getElementById('t-type').innerText = m.task.type;
+    document.getElementById('t-text').innerText = m.task.text;
+    
+    let correctVal = m.task.correct;
+    if(m.task.type === 'QCM' && !isNaN(correctVal)){
+         correctVal = correctVal.toLocaleString('pt-BR');
+    }
+    
+    document.getElementById('t-ans').innerText = `Resposta: ${correctVal || 'Sem resposta fixa'}`;
+    document.getElementById('t-ans').style.display = 'none'; 
+
+    let manualDiv = document.getElementById('area-manual-select');
+    let inputDiv = document.getElementById('area-quiz-inputs');
+    let qcmDiv = document.getElementById('area-qcm-inputs');
+    let mimicaDiv = document.getElementById('area-mimica');
+    let telepatiaDiv = document.getElementById('area-telepatia');
+    let reacaoDiv = document.getElementById('area-reacao');
+    let toqueDiv = document.getElementById('area-toque');
+    let toDiv = document.getElementById('area-to');
+    let venenoDiv = document.getElementById('area-veneno');
+    let quizOpts = document.getElementById('quiz-opts');
+    let btnCompare = document.getElementById('btn-compare');
+    let btnManual = document.getElementById('btn-manual-confirm');
+    let btnManualTie = document.getElementById('btn-manual-tie');
+    let btnShowAns = document.getElementById('btn-show-ans');
+    
+    document.getElementById('name-p1').innerText = m.p1;
+    document.getElementById('name-p2').innerText = m.p2;
+    document.getElementById('lbl-p1').innerText = m.p1;
+    document.getElementById('lbl-p2').innerText = m.p2;
+    document.getElementById('lbl-p1-qcm').innerText = m.p1;
+    document.getElementById('lbl-p2-qcm').innerText = m.p2;
+    document.getElementById('mim-name-p1').innerText = m.p1;
+    document.getElementById('mim-name-p2').innerText = m.p2;
+    document.getElementById('tel-name-p1').innerText = m.p1;
+    document.getElementById('tel-name-p2').innerText = m.p2;
+    document.getElementById('rea-name-p1').innerText = m.p1;
+    document.getElementById('rea-name-p2').innerText = m.p2;
+    document.getElementById('toq-name-p1').innerText = m.p1;
+    document.getElementById('toq-name-p2').innerText = m.p2;
+
+    manualDiv.style.display = 'none';
+    inputDiv.style.display = 'none';
+    qcmDiv.style.display = 'none';
+    mimicaDiv.style.display = 'none';
+    telepatiaDiv.style.display = 'none';
+    reacaoDiv.style.display = 'none';
+    toqueDiv.style.display = 'none';
+    toDiv.style.display = 'none';
+    venenoDiv.style.display = 'none';
+    quizOpts.style.display = 'none';
+    btnCompare.style.display = 'none';
+    btnManual.style.display = 'none';
+    btnManualTie.style.display = 'none';
+    btnShowAns.style.display = 'block';
+    
+    // Reset Telepatia onclick
+    btnCompare.onclick = verifyRound; 
+
+    if(m.task.type === 'QCM') {
+        qcmDiv.style.display = 'flex';
+        btnCompare.style.display = 'block';
+        let i1 = document.getElementById('inp-p1');
+        let i2 = document.getElementById('inp-p2');
+        i1.value = '';
+        i2.value = '';
+        i1.classList.remove('secret-mode');
+        i2.classList.remove('secret-mode');
+        document.getElementById('ind-p1-qcm').classList.remove('visible');
+        document.getElementById('ind-p2-qcm').classList.remove('visible');
+
+    } else if(m.task.type === 'MIMICA') {
+        mimicaDiv.style.display = 'block';
+        manualDiv.style.display = 'flex';
+        btnManual.style.display = 'block';
+        btnManualTie.style.display = 'block';
+        btnShowAns.style.display = 'none'; 
+        document.getElementById('mim-theme-p1').innerText = '-';
+        document.getElementById('mim-theme-p2').innerText = '-';
+        document.getElementById('mim-word-p1').innerText = '-';
+        document.getElementById('mim-word-p2').innerText = '-';
+        document.getElementById('mim-timer-p1').innerText = '20';
+        document.getElementById('mim-timer-p2').innerText = '20';
+        MIMICA_TIMERS.timeP1 = 20; 
+        MIMICA_TIMERS.timeP2 = 20;
+        clearInterval(MIMICA_TIMERS.p1); clearInterval(MIMICA_TIMERS.p2);
+        MIMICA_TIMERS.p1=null; MIMICA_TIMERS.p2=null;
+
+        document.getElementById('card-p1').className = 'p-card';
+        document.getElementById('card-p2').className = 'p-card';
+
+    } else if(m.task.type === 'TELEPATIA') {
+        telepatiaDiv.style.display = 'block';
+        btnCompare.style.display = 'block';
+        btnCompare.onclick = verifyTelepatia; 
+        
+        manualDiv.style.display = 'flex';
+        btnManual.style.display = 'block';
+        btnManualTie.style.display = 'block';
+        
+        btnShowAns.style.display = 'none';
+
+        TELEPATIA_TARGETS = { p1: null, p2: null };
+        document.getElementById('tel-target-p1').innerText = "VER";
+        document.getElementById('tel-target-p1').classList.remove('revealed');
+        document.getElementById('tel-target-p2').innerText = "VER";
+        document.getElementById('tel-target-p2').classList.remove('revealed');
+        
+        let i1 = document.getElementById('tel-inp-p1');
+        let i2 = document.getElementById('tel-inp-p2');
+        i1.value = ''; i2.value = '';
+        i1.classList.remove('secret-mode'); i2.classList.remove('secret-mode');
+        document.getElementById('tel-ind-p1').classList.remove('visible');
+        document.getElementById('tel-ind-p2').classList.remove('visible');
+        
+        document.getElementById('card-p1').className = 'p-card';
+        document.getElementById('card-p2').className = 'p-card';
+
+    } else if(m.task.type === 'REAÇÃO') {
+        reacaoDiv.style.display = 'block';
+        manualDiv.style.display = 'flex';
+        btnManual.style.display = 'block';
+        btnManualTie.style.display = 'block';
+        btnShowAns.style.display = 'none';
+        
+        initReacao();
+        
+        document.getElementById('card-p1').className = 'p-card';
+        document.getElementById('card-p2').className = 'p-card';
+
+    } else if(m.task.type === 'TOQUE') {
+        toqueDiv.style.display = 'block';
+        manualDiv.style.display = 'flex';
+        btnManual.style.display = 'block';
+        btnManualTie.style.display = 'block';
+        btnShowAns.style.display = 'none';
+        
+        initToque();
+        
+        document.getElementById('card-p1').className = 'p-card';
+        document.getElementById('card-p2').className = 'p-card';
+
+    } else if(m.task.type === 'T.O') {
+        toDiv.style.display = 'block';
+        manualDiv.style.display = 'flex';
+        btnManual.style.display = 'block';
+        btnManualTie.style.display = 'block';
+        btnShowAns.style.display = 'none';
+        
+        document.getElementById('to-word').innerText = "?";
+        document.getElementById('to-word').classList.remove('revealed');
+        
+        document.getElementById('card-p1').className = 'p-card';
+        document.getElementById('card-p2').className = 'p-card';
+
+    } else if(m.task.type === 'VENENO') {
+        venenoDiv.style.display = 'block';
+        btnShowAns.style.display = 'none';
+        initVeneno(m);
+    
+    } else if(m.task.type === 'DESAFIO' || m.task.type === 'T.O' || m.task.type === 'P.P.T' || m.task.type === 'RESPONDA?' || m.task.type === 'EQUILÍBRIO' || m.task.type === 'PISCAR' || m.task.type === 'TOQUE' || m.task.type === 'PRECISÃO' || m.task.type === 'REAÇÃO' || m.task.type === 'VENENO') {
+        manualDiv.style.display = 'flex';
+        btnManual.style.display = 'block';
+        btnManualTie.style.display = 'block';
+        document.getElementById('card-p1').className = 'p-card';
+        document.getElementById('card-p2').className = 'p-card';
+
+    } else {
+        inputDiv.style.display = 'flex';
+        btnCompare.style.display = 'block';
+        
+        quizOpts.innerHTML = '';
+        if(m.task.type === 'QUIZ' && m.task.options) {
+            quizOpts.style.display = 'grid';
+            m.task.options.forEach(opt => {
+                let d = document.createElement('div');
+                d.className = 'q-opt';
+                d.innerText = opt;
+                quizOpts.appendChild(d);
+            });
+            setupSelects(m.task.options);
+        } else if(m.task.type === 'VF') {
+            quizOpts.style.display = 'none';
+            setupSelects(['V', 'F']);
+        }
+    }
+}
+
+function setupSelects(opts) {
+    let s1 = document.getElementById('sel-p1');
+    let s2 = document.getElementById('sel-p2');
+    s1.innerHTML = '<option value="">Escolha...</option>';
+    s2.innerHTML = '<option value="">Escolha...</option>';
+    
+    s1.classList.remove("secret-mode");
+    s2.classList.remove("secret-mode");
+    document.getElementById('ind-p1').classList.remove("visible");
+    document.getElementById('ind-p2').classList.remove("visible");
+
+    opts.forEach(o => {
+        let op1 = document.createElement('option'); op1.value = o; op1.innerText = o;
+        let op2 = document.createElement('option'); op2.value = o; op2.innerText = o;
+        s1.appendChild(op1);
+        s2.appendChild(op2);
+    });
+}
+
+function toggleAns() {
+    let div = document.getElementById('t-ans');
+    div.style.display = (div.style.display === 'none') ? 'block' : 'none';
+}
+
+function verifyRound() {
+    let m = getMatch(CURRENT_MID);
+    
+    if(m.task.type === 'QCM') {
+        verifyQCM(m);
+        return;
+    }
+
+    let s1 = document.getElementById('sel-p1');
+    let s2 = document.getElementById('sel-p2');
+    let v1 = s1.value;
+    let v2 = s2.value;
+    
+    if(!v1 || !v2) return alert("Ambos os jogadores precisam selecionar uma resposta!");
+    
+    s1.classList.remove("secret-mode");
+    s2.classList.remove("secret-mode");
+    document.getElementById('ind-p1').classList.remove("visible");
+    document.getElementById('ind-p2').classList.remove("visible");
+
+    let correct = m.task.correct; 
+    let p1Right = (v1 === correct);
+    let p2Right = (v2 === correct);
+    
+    setTimeout(() => {
+        if (p1Right && !p2Right) {
+            confirmMatchWin(CURRENT_MID, m.p1);
+        } else if (!p1Right && p2Right) {
+            confirmMatchWin(CURRENT_MID, m.p2);
+        } else {
+            let bothRight = p1Right;
+            showTieResult(bothRight);
+            m.task = getNewTask();
+            renderTaskUI(m);
+        }
+    }, 500);
+}
+
+function verifyQCM(m) {
+    let i1 = document.getElementById('inp-p1');
+    let i2 = document.getElementById('inp-p2');
+    
+    let v1 = parseFlexibleNumber(i1.value);
+    let v2 = parseFlexibleNumber(i2.value);
+
+    if(isNaN(v1) || isNaN(v2)) return alert("Ambos precisam digitar um número válido!");
+
+    i1.classList.remove("secret-mode");
+    i2.classList.remove("secret-mode");
+    document.getElementById('ind-p1-qcm').classList.remove("visible");
+    document.getElementById('ind-p2-qcm').classList.remove("visible");
+
+    let correct = m.task.correct;
+    let diff1 = Math.abs(correct - v1);
+    let diff2 = Math.abs(correct - v2);
+
+    setTimeout(() => {
+        if(diff1 < diff2) {
+            confirmMatchWin(CURRENT_MID, m.p1);
+        } else if(diff2 < diff1) {
+            confirmMatchWin(CURRENT_MID, m.p2);
+        } else {
+            alert("EMPATE! Diferenças iguais. Nova pergunta.");
+            m.task = getNewTask();
+            renderTaskUI(m);
+        }
+    }, 500);
+}
+
+function selectP(who) {
+    let m = getMatch(CURRENT_MID);
+    SELECTED_WINNER = (who==='p1') ? m.p1 : m.p2;
+    document.getElementById('card-p1').classList.toggle('selected', who==='p1');
+    document.getElementById('card-p2').classList.toggle('selected', who==='p2');
+}
+
+function confirmWin() {
+    if(!SELECTED_WINNER) return alert("Selecione um vencedor!");
+    if(confirm(`Vitória de ${SELECTED_WINNER}?`)) {
+        confirmMatchWin(CURRENT_MID, SELECTED_WINNER);
+    }
+}
+
+function updateFab() {
+    let next = MATCHES.find(m => m.status==='pending' && m.p1 && m.p2);
+    document.getElementById('btn-next').style.display = next ? 'flex' : 'none';
+}
+
+function loadAutoMatch() {
+    let next = MATCHES.find(m => m.status==='pending' && m.p1 && m.p2);
+    if(next) openMatch(next.id);
+}
+
+function showChamp(name) {
+    let overlay = document.getElementById('champ-overlay');
+    document.getElementById('champ-name').innerText = name;
+    
+    let listHTML = '';
+    let rankOrder = [...ELIMINATED_ORDER].reverse();
+    
+    rankOrder.forEach((pName, index) => {
+        listHTML += `
+            <div class="rank-row">
+                <span class="rank-pos">${index + 1}º</span>
+                <span class="rank-name">${pName}</span>
+            </div>
+        `;
+    });
+    
+    document.getElementById('ranking-list').innerHTML = listHTML;
+    overlay.style.display = 'flex';
+}
+// sem MD3 e MD5 ainda
+</script>
+</body>
+</html>
