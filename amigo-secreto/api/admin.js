@@ -121,8 +121,12 @@ export default async function handler(req, res) {
 
       case 'test': {
         if (!emailConfigured()) return send(res, 400, { error: 'Configure a senha de app do Gmail no Vercel.' });
-        await sendRevealEmail({ to: process.env.GMAIL_USER, nome: 'organizador', link: `${site}/presente/demo`, site, teste: true });
-        return send(res, 200, { ok: true, ...adminView(s) });
+        // Escolha de quem recebe o teste: qualquer e-mail válido (padrão: o próprio organizador).
+        const to = String(body.to || process.env.GMAIL_USER).trim().toLowerCase();
+        if (!EMAIL_RE.test(to)) return send(res, 400, { error: 'E-mail de teste inválido.' });
+        const person = s.participants.find((p) => p.email.toLowerCase() === to);
+        await sendRevealEmail({ to, nome: person ? person.name : to.split('@')[0], link: `${site}/presente/demo`, site, teste: true });
+        return send(res, 200, { ok: true, sentTo: to, ...adminView(s) });
       }
 
       default:

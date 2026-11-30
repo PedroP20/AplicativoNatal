@@ -41,6 +41,9 @@
 .mailcard{margin-top:18px;background:#ffffff10;border:1px solid #ffffff24;border-radius:14px;padding:14px;text-align:left}
 .mailcard b{color:#fff}
 .mailcard p{margin:4px 0 10px;font-size:14px}
+.mailcard .tl{display:block;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.mailcard select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid #ffffff40;background:#13284a;color:#fff;margin-bottom:8px}
+.mailcard input{margin-bottom:8px}
 .mailcard ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
 .login{max-width:420px;margin:0 auto;display:grid;gap:10px}
 .msg{min-height:1.5em;margin:8px 0 0;font-weight:800}
@@ -96,7 +99,7 @@
   lights($('lights'));
   let pw = '';
   try { pw = sessionStorage.getItem('as-pw') || ''; } catch {}
-  let st = null, editing = null, confirming = false, busy = false;
+  let st = null, editing = null, confirming = false, busy = false, testTo = null, testOther = '';
 
   async function api(action, extra = {}) {
     const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, action, ...extra }) });
@@ -144,7 +147,14 @@
 
   function mailCard() {
     if (st.emailReady) {
-      return `<div class="mailcard"><b>E-mails saem de ${esc(st.emailFrom)}</b>${st.draw ? '' : '<p>Mande um teste para você antes de sortear.</p>'}<button class="btn small gold" id="test">Enviar e-mail de teste</button><p class="msg" id="testmsg"></p></div>`;
+      const opts = st.participants.map((p) => `<option value="${esc(p.email)}" ${p.email === testTo ? 'selected' : ''}>${esc(p.name)} (${esc(p.email)})</option>`).join('');
+      const other = testTo === '__outro';
+      return `<div class="mailcard"><b>E-mails saem de ${esc(st.emailFrom)}</b>
+        <p>Mande um e-mail de teste para quem quiser. Ele abre um presente de mentira (Papai Noel) e não mexe no sorteio.</p>
+        <label class="tl" for="testto">Enviar teste para</label>
+        <select id="testto">${opts}<option value="__outro" ${other ? 'selected' : ''}>Outro e-mail…</option></select>
+        <input id="testother" type="email" placeholder="email@exemplo.com" ${other ? '' : 'hidden'} value="${esc(testOther)}">
+        <button class="btn small gold" id="test">Enviar e-mail de teste</button><p class="msg" id="testmsg"></p></div>`;
     }
     return `<div class="mailcard"><b>Falta configurar o envio de e-mails</b>
       <ol><li>Crie uma senha de app em myaccount.google.com/apppasswords.</li>
@@ -176,15 +186,25 @@
       catch (e) { confirming = false; renderDraw(); msg('drawmsg', e.message); }
       busy = false;
     };
+    if ($('testto')) $('testto').onchange = (e) => { testTo = e.target.value; $('testother').hidden = testTo !== '__outro'; if (testTo === '__outro') $('testother').focus(); };
+    if ($('testother')) $('testother').oninput = (e) => { testOther = e.target.value; };
     if ($('test')) $('test').onclick = async () => {
       $('test').disabled = true; msg('testmsg', 'Enviando…', true);
-      try { await api('test'); msg('testmsg', `Enviado para ${st.emailFrom}. Confira sua caixa de entrada.`, true); }
+      const to = testTo === '__outro' ? $('testother').value.trim() : testTo;
+      if (!to) { msg('testmsg', 'Escolha para quem enviar.'); $('test').disabled = false; return; }
+      try { const d = await api('test', { to }); msg('testmsg', `Teste enviado para ${d.sentTo}.`, true); }
       catch (e) { msg('testmsg', e.message); }
       $('test').disabled = false;
     };
   }
 
-  function render() { renderList(); renderDraw(); }
+  function render() {
+    if (testTo === null || (testTo !== '__outro' && !st.participants.some((p) => p.email === testTo))) {
+      const me = st.participants.find((p) => p.email === st.emailFrom);
+      testTo = me ? me.email : (st.participants[0]?.email || '__outro');
+    }
+    renderList(); renderDraw();
+  }
 
   async function load() {
     try {
