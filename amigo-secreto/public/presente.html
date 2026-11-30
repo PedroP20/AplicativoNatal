@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Seu presente chegou!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+html,body{height:100%}
+.reveal{min-height:100%;display:grid;place-items:center;text-align:center;padding:64px max(5vw,16px) 32px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,#3b2a10 0,transparent 55%),linear-gradient(#071226,#16325a)}
+.snow{position:absolute;inset:0;pointer-events:none}
+.snow i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.85;animation:fall var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes fall{to{transform:translate(var(--x),110vh)}}
+.rv{position:relative;z-index:1;max-width:560px;width:100%}
+.hi{font:700 clamp(32px,6vw,48px)/1.05 'Mountains of Christmas',serif;color:#fff;margin:0}
+.hint{color:var(--muted);margin:8px auto 0;max-width:34ch}
+.hint b{color:#fff}
+.giftbtn{background:none;border:0;padding:0;cursor:pointer;display:block;margin:18px auto 0;width:min(300px,78vw);-webkit-tap-highlight-color:transparent}
+.giftbtn svg{width:100%;height:auto;overflow:visible;display:block}
+.giftbtn:focus-visible{outline:3px dashed var(--gold);outline-offset:8px;border-radius:12px}
+.giftbtn:disabled{cursor:default}
+.idle #box{animation:bob 2.2s ease-in-out infinite;transform-origin:150px 300px}
+@keyframes bob{0%,70%,100%{transform:none}78%{transform:translateY(-10px) rotate(-3deg)}86%{transform:translateY(0) rotate(3deg)}92%{transform:rotate(-1deg)}}
+.shake #box{animation:shake .7s ease-in-out infinite;transform-origin:150px 300px}
+@keyframes shake{20%{transform:rotate(-7deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(4deg)}}
+#lid{transition:transform .8s cubic-bezier(.2,1.4,.4,1),opacity .8s;transform-origin:150px 120px}
+.open #lid{transform:translate(-40px,-190px) rotate(-28deg);opacity:0}
+#rays{opacity:0;transition:opacity .6s;transform-origin:150px 150px}
+.open #rays{opacity:1;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{margin:-120px auto 0;width:min(420px,90vw);background:var(--paper);color:var(--ink);border-radius:18px;padding:24px 20px 20px;box-shadow:0 0 0 6px var(--gold),0 24px 60px #000a;transform:translateY(60px) scale(.6);opacity:0;transition:transform .7s cubic-bezier(.2,1.5,.4,1) .35s,opacity .4s .35s;position:relative;z-index:2}
+.open .card{transform:none;opacity:1}
+.closed .card{display:none}
+.card small{color:var(--soft);font-weight:800}
+.name{font:700 clamp(48px,11vw,72px)/1 'Mountains of Christmas',serif;color:var(--red);margin:4px 0 10px;overflow-wrap:anywhere}
+.card .wish{text-align:left;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.conf{position:absolute;left:50%;top:40%;width:10px;height:14px;background:var(--c);border-radius:2px;opacity:0;pointer-events:none;z-index:3}
+.open .conf{animation:pop 1.4s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes pop{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.back{position:absolute;top:max(16px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:4;color:var(--muted);font-weight:800;text-decoration:none}
+.err{color:#ffb3bd}
+</style>
+</head>
+<body>
+<div class="reveal idle closed" id="rv">
+  <div class="snow" id="snow"></div>
+  <a class="back" href="/">← lista de desejos</a>
+  <div class="rv">
+    <p class="hi" id="hi">Seu presente chegou!</p>
+    <p class="hint" id="hint">Abrindo…</p>
+    <button class="giftbtn" id="giftbtn" aria-label="Abrir o presente" disabled></button>
+    <div id="conf"></div>
+    <div class="card" role="status" aria-live="polite">
+      <small>Você tirou</small>
+      <div class="name" id="name"></div>
+      <small>Lista de desejos</small>
+      <div id="wishes"></div>
+      <div class="row"><button class="btn ghost" id="close">Fechar o presente</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="/common.js"></script>
+<script>
+{
+  const { esc, wishHTML, GIFT } = window.AS;
+  const $ = (id) => document.getElementById(id);
+  const rv = $('rv');
+  const token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+
+  $('giftbtn').innerHTML = GIFT;
+  $('snow').innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${3 + (i % 4) * 2}px;--t:${6 + (i % 5) * 2}s;--d:-${(i * 0.7) % 9}s;--x:${(i % 2 ? 1 : -1) * 30}px"></i>`).join('');
+  $('conf').innerHTML = Array.from({ length: 36 }, (_, i) => {
+    const a = (i / 36) * Math.PI * 2, r = 160 + ((i * 53) % 160);
+    return `<span class="conf" style="--c:${['#f4c448', '#c8162e', '#ffffff', '#78e696'][i % 4]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 80}px;--r:${(i * 97) % 720}deg"></span>`;
+  }).join('');
+
+  let target = null, first = '';
+  const idleHint = () => `Este presente é só para <b>${esc(first)}</b>. Não é você? Feche esta página sem tocar.`;
+
+  fetch('/api/reveal?t=' + encodeURIComponent(token)).then((r) => r.json()).then((d) => {
+    if (d.error) throw new Error(d.error);
+    first = String(d.giver).split(' ')[0];
+    $('hi').textContent = d.demo ? 'Seu presente chegou! (teste)' : `${first}, seu presente chegou!`;
+    $('hint').innerHTML = d.demo ? 'Este é um presente de teste. Toque para ver a animação.' : idleHint();
+    $('giftbtn').disabled = false;
+  }).catch((e) => {
+    rv.classList.remove('idle');
+    $('hi').textContent = 'Presente não encontrado';
+    $('hint').innerHTML = `<span class="err">${esc(e.message || 'Este link não é válido.')}</span> Confira se abriu o link do seu e-mail.`;
+  });
+
+  function open() {
+    $('name').textContent = target.name;
+    $('wishes').innerHTML = wishHTML(target.wishes);
+    rv.classList.remove('shake', 'closed');
+    void rv.offsetWidth;
+    rv.classList.add('open');
+    $('hint').textContent = 'Shhh… é segredo!';
+  }
+
+  $('giftbtn').onclick = () => {
+    if (rv.classList.contains('open') || rv.classList.contains('shake')) return;
+    rv.classList.remove('idle');
+    rv.classList.add('shake');
+    $('hint').textContent = 'Desfazendo o laço…';
+    const started = Date.now();
+    const fetchTarget = target ? Promise.resolve(target)
+      : fetch('/api/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token }) })
+        .then((r) => r.json()).then((d) => { if (d.error) throw new Error(d.error); return (target = d.target); });
+    fetchTarget.then(() => setTimeout(open, Math.max(0, 700 - (Date.now() - started)))).catch((e) => {
+      rv.classList.remove('shake');
+      rv.classList.add('idle');
+      $('hint').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+    });
+  };
+  $('close').onclick = () => {
+    rv.classList.remove('open');
+    rv.classList.add('idle', 'closed');
+    $('hint').innerHTML = first && first !== 'Você' ? idleHint() : 'Toque no presente para abrir de novo.';
+  };
+}
+</script>
+</body>
+</html>

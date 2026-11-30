@@ -1,0 +1,10 @@
+{
+  "name": "amigo-secreto-natal",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "@vercel/blob": "2.9.0",
+    "nodemailer": "7.0.10"
+  }
+}

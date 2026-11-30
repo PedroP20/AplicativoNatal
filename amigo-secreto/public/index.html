@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amigo Secreto de Natal</title>
+<meta name="description" content="Lista de desejos do nosso amigo secreto de Natal.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='10' y='38' width='80' height='56' rx='6' fill='%23c8162e'/><rect x='44' y='38' width='12' height='56' fill='%23f4c448'/><rect x='4' y='26' width='92' height='16' rx='4' fill='%23e8404f'/><circle cx='36' cy='18' r='12' fill='%23f4c448'/><circle cx='64' cy='18' r='12' fill='%23f4c448'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="lights" id="lights"></div>
+  <h1>Amigo Secreto <b>de Natal</b></h1>
+  <p class="sub">A lista de desejos de todo mundo, num lugar só.</p>
+  <nav id="nav">
+    <a href="#participantes">Participantes</a>
+    <a href="#como-funciona">Como funciona</a>
+  </nav>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap sheet">
+  <section id="v-participantes">
+    <div class="status" id="status">Carregando…</div>
+    <h2>Lista de desejos</h2>
+    <p class="lead">Cada etiqueta é uma pessoa do amigo secreto. Tirou alguém? Procure o nome e escolha um presente da lista.</p>
+    <div class="tags" id="tags"></div>
+  </section>
+  <section id="v-como-funciona" hidden>
+    <h2>Como funciona</h2>
+    <p class="lead">O sorteio acontece uma única vez e ninguém, nem o organizador, fica sabendo quem tirou quem.</p>
+    <div class="steps">
+      <div class="step"><b>1. O sorteio</b><p>Todo mundo entra numa fila embaralhada e cada pessoa tira a próxima. Ninguém tira a si mesmo e ninguém é tirado duas vezes.</p></div>
+      <div class="step"><b>2. O e-mail</b><p>Cada pessoa recebe um e-mail com um presente fechado. O nome sorteado não aparece no e-mail.</p></div>
+      <div class="step"><b>3. A revelação</b><p>O botão do e-mail abre um link só seu. Toque no presente, o laço se desfaz e aparece quem você tirou.</p></div>
+      <div class="step"><b>4. O presente</b><p>Volte aqui, veja a lista de desejos da pessoa e boas compras. Bico calado até a troca!</p></div>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><a href="/admin">Área do organizador</a></footer>
+
+<script src="/common.js"></script>
+<script>
+{
+  const { esc, col, initial, lights, wishHTML, fmtDate } = window.AS;
+  const $ = (id) => document.getElementById(id);
+  lights($('lights'));
+
+  function route() {
+    const h = (location.hash || '#participantes').slice(1);
+    const view = h === 'como-funciona' ? h : 'participantes';
+    $('v-participantes').hidden = view !== 'participantes';
+    $('v-como-funciona').hidden = view !== 'como-funciona';
+    document.querySelectorAll('#nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + view));
+  }
+  window.addEventListener('hashchange', route);
+  route();
+
+  fetch('/api/public').then((r) => r.json()).then((d) => {
+    if (d.error) throw new Error(d.error);
+    $('status').innerHTML = d.drawn
+      ? `<span>🎁</span><span><b>Sorteio feito</b> em ${esc(fmtDate(d.when))}. Confira seu e-mail para abrir o seu presente.</span>`
+      : `<span>🎄</span><span><b>${d.participants.length} participantes.</b> O sorteio ainda não foi feito.</span>`;
+    $('tags').innerHTML = d.participants.map((p, i) => `<article class="tag"><div class="taghead"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div><h3>${esc(p.name)}</h3></div>${wishHTML(p.wishes)}</article>`).join('');
+  }).catch(() => { $('status').innerHTML = '<span class="err">Não foi possível carregar a lista agora. Atualize a página.</span>'; });
+}
+</script>
+</body>
+</html>

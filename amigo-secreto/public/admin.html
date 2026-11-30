@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Organizador · Amigo Secreto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+.grid2{display:grid;gap:24px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.drawbox{order:-1}}
+.plist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;background:#fff}
+.plist>li{padding:10px 14px;border-top:1px solid var(--line)}
+.plist>li:first-child{border-top:0}
+.prow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.who{flex:1 1 160px}
+.who b{display:block}
+.who span{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.who em{display:block;color:var(--soft);font-size:13px;font-style:normal}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.sent{font-size:14px;font-weight:800;white-space:nowrap}
+.sent.ok{color:var(--pine)}
+.sent.bad{color:#b00020}
+.editor{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.editor label{font-size:14px;font-weight:800;color:var(--soft)}
+.editor textarea{min-height:120px;font-size:15px}
+.two{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:12px}
+@media(max-width:520px){.add{grid-template-columns:minmax(0,1fr)}}
+.drawbox{background:var(--bg);color:var(--light);border-radius:20px;padding:24px;text-align:center}
+.drawbox svg{width:min(200px,55%);height:auto;display:block;margin:0 auto 10px}
+.drawbox h3{font:700 32px/1.05 'Mountains of Christmas',serif;margin:0 0 6px;color:var(--gold)}
+.drawbox p{color:var(--muted);margin:0 0 16px}
+.drawbox .note{color:var(--muted)}
+.confirm{background:#ffffff12;border:1px solid #ffffff2a;border-radius:14px;padding:14px;margin-top:10px}
+.confirm p{color:#fff;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.mailcard{margin-top:18px;background:#ffffff10;border:1px solid #ffffff24;border-radius:14px;padding:14px;text-align:left}
+.mailcard b{color:#fff}
+.mailcard p{margin:4px 0 10px;font-size:14px}
+.mailcard ol{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
+.login{max-width:420px;margin:0 auto;display:grid;gap:10px}
+.msg{min-height:1.5em;margin:8px 0 0;font-weight:800}
+.msg.ok{color:var(--pine)}
+.msg.bad{color:#b00020}
+.drawbox .msg.ok{color:#7be0a0}
+.drawbox .msg.bad{color:#ffb3bd}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="lights" id="lights"></div>
+  <h1><a href="/">Amigo Secreto <b>de Natal</b></a></h1>
+  <p class="sub">Área do organizador</p>
+  <nav><a href="/admin" aria-current="page">Organizar</a><a href="/">Lista de desejos</a></nav>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap sheet">
+  <section id="v-login">
+    <form class="login" id="loginform">
+      <h2>Entrar</h2>
+      <p class="lead" style="margin:0">Só o organizador tem a senha.</p>
+      <input id="pw" type="password" placeholder="Senha do organizador" autocomplete="current-password" required>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="msg bad" id="loginmsg"></p>
+    </form>
+  </section>
+
+  <section id="v-admin" hidden>
+    <h2>Participantes</h2>
+    <p class="lead" id="lead">Confira nomes e e-mails e preencha as listas de desejos. Os presentes podem ser editados mesmo depois do sorteio.</p>
+    <div class="grid2">
+      <div>
+        <ul class="plist" id="plist"></ul>
+        <form class="add" id="addform">
+          <input id="nname" placeholder="Nome" required autocomplete="off">
+          <input id="nmail" type="email" placeholder="email@exemplo.com" required autocomplete="off">
+          <button class="btn" type="submit">Adicionar</button>
+        </form>
+        <p class="msg" id="listmsg"></p>
+      </div>
+      <div class="drawbox" id="drawbox"></div>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><a href="/">Ver a lista de desejos</a></footer>
+
+<script src="/common.js"></script>
+<script>
+{
+  const { esc, col, initial, lights, GIFT, fmtDate } = window.AS;
+  const $ = (id) => document.getElementById(id);
+  lights($('lights'));
+  let pw = '';
+  try { pw = sessionStorage.getItem('as-pw') || ''; } catch {}
+  let st = null, editing = null, confirming = false, busy = false;
+
+  async function api(action, extra = {}) {
+    const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, action, ...extra }) });
+    const d = await r.json().catch(() => ({ error: 'Resposta inválida do servidor.' }));
+    if (r.status === 401) { logout(); throw new Error(d.error); }
+    if (!r.ok || d.error) throw new Error(d.error || 'Erro.');
+    return d;
+  }
+  function logout() { pw = ''; try { sessionStorage.removeItem('as-pw'); } catch {} $('v-login').hidden = false; $('v-admin').hidden = true; }
+  function msg(id, text, ok) { const el = $(id); el.textContent = text || ''; el.className = 'msg ' + (ok ? 'ok' : 'bad'); }
+
+  const wishesToText = (w) => (w || []).map((x) => [x.t, x.p, x.link].filter((v, i) => v || i === 0).join(' | ')).join('\n');
+  const textToWishes = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const parts = l.split('|').map((s) => s.trim());
+    const link = parts.find((s) => /^https?:\/\//i.test(s)) || '';
+    const rest = parts.filter((s) => s !== link);
+    return { t: rest[0] || '', p: rest[1] || '', link };
+  });
+
+  function renderList() {
+    const drawn = !!st.draw;
+    $('plist').innerHTML = st.participants.map((p, i) => {
+      const s = drawn ? st.draw.status[p.id] : null;
+      const sent = s ? (s.sentAt ? '<span class="sent ok">✓ e-mail enviado</span>' : `<span class="sent bad">${esc(s.error || 'não enviado')}</span>`) : '';
+      const n = (p.wishes || []).length;
+      return `<li><div class="prow"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div>
+        <div class="who"><b>${esc(p.name)}</b><span>${esc(p.email)}</span><em>${n ? `${n} presente${n > 1 ? 's' : ''} na lista` : 'sem lista de desejos'}</em></div>
+        ${sent}<div class="acts">
+          <button class="btn small ghost" data-edit="${p.id}">${editing === p.id ? 'Fechar' : 'Editar'}</button>
+          ${drawn ? `<button class="btn small" data-resend="${p.id}">Reenviar</button>` : `<button class="btn small ghost" data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button>`}
+        </div></div>
+        ${editing === p.id ? `<form class="editor" data-form="${p.id}">
+          <div class="two"><div><label for="en-${p.id}">Nome</label><input id="en-${p.id}" name="name" value="${esc(p.name)}" required></div>
+          <div><label for="ee-${p.id}">E-mail</label><input id="ee-${p.id}" name="email" type="email" value="${esc(p.email)}" required></div></div>
+          <label for="ew-${p.id}">Lista de desejos: um presente por linha, no formato Presente | preço | link</label>
+          <textarea id="ew-${p.id}" name="wishes" placeholder="Fone Bluetooth | R$ 150 | https://...">${esc(wishesToText(p.wishes))}</textarea>
+          <div><button class="btn" type="submit">Salvar</button></div></form>` : ''}
+      </li>`;
+    }).join('');
+    $('addform').hidden = drawn;
+    $('lead').textContent = drawn
+      ? 'O sorteio já foi feito: a lista de pessoas está travada. Você ainda pode editar presentes, corrigir um e-mail e reenviar.'
+      : 'Confira nomes e e-mails e preencha as listas de desejos. Os presentes podem ser editados mesmo depois do sorteio.';
+  }
+
+  function mailCard() {
+    if (st.emailReady) {
+      return `<div class="mailcard"><b>E-mails saem de ${esc(st.emailFrom)}</b>${st.draw ? '' : '<p>Mande um teste para você antes de sortear.</p>'}<button class="btn small gold" id="test">Enviar e-mail de teste</button><p class="msg" id="testmsg"></p></div>`;
+    }
+    return `<div class="mailcard"><b>Falta configurar o envio de e-mails</b>
+      <ol><li>Crie uma senha de app em myaccount.google.com/apppasswords.</li>
+      <li>No Vercel, abra o projeto amigo-secreto-natal → Settings → Environment Variables.</li>
+      <li>Cole a senha na variável GMAIL_APP_PASSWORD e faça um Redeploy.</li></ol></div>`;
+  }
+
+  function renderDraw() {
+    const b = $('drawbox'), n = st.participants.length;
+    if (st.draw) {
+      const ok = Object.values(st.draw.status).filter((s) => s.sentAt).length;
+      b.innerHTML = `${GIFT}<h3>Sorteio feito!</h3><p>Em ${esc(fmtDate(st.draw.when))}. ${ok} de ${n} e-mails enviados.</p>
+        <p class="note">Nem esta página mostra quem tirou quem. Se alguém não achar o e-mail, use "Reenviar" ao lado do nome.</p>${mailCard()}`;
+    } else {
+      const ready = st.emailReady && n >= 3;
+      b.innerHTML = `${GIFT}<h3>Pronto para sortear?</h3><p>${n} participantes. Ninguém tira a si mesmo nem é tirado duas vezes.</p>
+        ${confirming ? `<div class="confirm"><p>O sorteio só pode ser feito <b>uma vez</b> e os e-mails saem na hora para as ${n} pessoas. Confirma?</p>
+          <div class="row"><button class="btn gold" id="go">Sim, sortear agora</button><button class="btn ghost" id="cancel" style="color:#fff;border-color:#fff">Voltar</button></div></div>`
+        : `<button class="btn gold" id="ask" ${ready ? '' : 'disabled'}>Sortear e enviar e-mails</button>
+          ${n < 3 ? '<p class="note">Precisa de pelo menos 3 pessoas.</p>' : ''}`}
+        <p class="msg" id="drawmsg"></p>${mailCard()}`;
+    }
+    if ($('ask')) $('ask').onclick = () => { confirming = true; renderDraw(); };
+    if ($('cancel')) $('cancel').onclick = () => { confirming = false; renderDraw(); };
+    if ($('go')) $('go').onclick = async () => {
+      if (busy) return; busy = true;
+      $('go').disabled = true; $('go').textContent = 'Sorteando e enviando…';
+      try { st = await api('draw'); confirming = false; render(); }
+      catch (e) { confirming = false; renderDraw(); msg('drawmsg', e.message); }
+      busy = false;
+    };
+    if ($('test')) $('test').onclick = async () => {
+      $('test').disabled = true; msg('testmsg', 'Enviando…', true);
+      try { await api('test'); msg('testmsg', `Enviado para ${st.emailFrom}. Confira sua caixa de entrada.`, true); }
+      catch (e) { msg('testmsg', e.message); }
+      $('test').disabled = false;
+    };
+  }
+
+  function render() { renderList(); renderDraw(); }
+
+  async function load() {
+    try {
+      st = await api('state');
+      $('v-login').hidden = true; $('v-admin').hidden = false;
+      render();
+    } catch (e) { msg('loginmsg', e.message); }
+  }
+
+  $('loginform').onsubmit = (e) => {
+    e.preventDefault();
+    pw = $('pw').value;
+    try { sessionStorage.setItem('as-pw', pw); } catch {}
+    load();
+  };
+
+  $('plist').onclick = async (e) => {
+    const t = e.target.closest('button');
+    if (!t || busy) return;
+    if (t.dataset.edit) { editing = editing === t.dataset.edit ? null : t.dataset.edit; renderList(); return; }
+    busy = true;
+    try {
+      if (t.dataset.del) {
+        t.disabled = true;
+        st = await api('remove', { id: t.dataset.del }); render(); msg('listmsg', 'Pessoa removida.', true);
+      } else if (t.dataset.resend) {
+        t.disabled = true; t.textContent = 'Enviando…';
+        st = await api('resend', { id: t.dataset.resend }); render(); msg('listmsg', 'E-mail reenviado.', true);
+      }
+    } catch (err) { msg('listmsg', err.message); render(); }
+    busy = false;
+  };
+
+  $('plist').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, id = f.dataset.form;
+    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Salvando…';
+    try {
+      st = await api('update', { id, name: f.elements['name'].value, email: f.elements['email'].value, wishes: textToWishes(f.elements['wishes'].value) });
+      editing = null; render(); msg('listmsg', 'Salvo.', true);
+    } catch (err) { btn.disabled = false; btn.textContent = 'Salvar'; msg('listmsg', err.message); }
+  };
+
+  $('addform').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      st = await api('add', { name: $('nname').value, email: $('nmail').value });
+      $('nname').value = ''; $('nmail').value = ''; render(); msg('listmsg', 'Pessoa adicionada.', true); $('nname').focus();
+    } catch (err) { msg('listmsg', err.message); }
+  };
+
+  if (pw) load();
+}
+</script>
+</body>
+</html>

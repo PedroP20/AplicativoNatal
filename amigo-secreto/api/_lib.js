@@ -1,0 +1,119 @@
+import { get, put } from '@vercel/blob';
+import crypto from 'node:crypto';
+
+const STATE = 'db/state.json';
+const LOCK = 'db/sorteio.lock';
+const pairPath = (token) => `db/pares/${token}.json`;
+
+export function send(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+
+export async function readBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
+}
+
+async function readJSON(path) {
+  const r = await get(path, { access: 'private', useCache: false });
+  if (!r || r.statusCode !== 200) return null;
+  return JSON.parse(await new Response(r.stream).text());
+}
+
+async function writeJSON(path, data, overwrite = true) {
+  await put(path, JSON.stringify(data), {
+    access: 'private',
+    addRandomSuffix: false,
+    allowOverwrite: overwrite,
+    contentType: 'application/json',
+  });
+}
+
+const newId = () => crypto.randomBytes(6).toString('hex');
+
+export async function loadState() {
+  let s = null;
+  try { s = await readJSON(STATE); } catch (e) { if (!/not found/i.test(String(e))) throw e; }
+  if (s) return s;
+  let seed = [];
+  try { seed = JSON.parse(process.env.SEED_PARTICIPANTS || '[]'); } catch {}
+  const fresh = {
+    participants: seed.map((p) => ({ id: newId(), name: p.name, email: p.email, wishes: p.wishes || [] })),
+    draw: null,
+  };
+  // Grava na primeira leitura para os ids ficarem fixos. Se outra requisição gravou antes, usa a dela.
+  try { await writeJSON(STATE, fresh, false); } catch { return (await readJSON(STATE)) || fresh; }
+  return fresh;
+}
+
+export const saveState = (s) => writeJSON(STATE, s);
+
+export function cleanWishes(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 30).map((w) => ({
+    t: String(w.t || '').trim().slice(0, 140),
+    p: String(w.p || '').trim().slice(0, 30),
+    link: /^https?:\/\//i.test(String(w.link || '').trim()) ? String(w.link).trim().slice(0, 500) : '',
+  })).filter((w) => w.t);
+}
+
+export const publicPerson = (p) => ({ id: p.id, name: p.name, wishes: p.wishes || [] });
+
+// ---------- autenticação do organizador ----------
+export function isAdmin(password) {
+  const real = process.env.ADMIN_PASSWORD || '';
+  if (!real || typeof password !== 'string') return false;
+  const a = crypto.createHash('sha256').update(password).digest();
+  const b = crypto.createHash('sha256').update(real).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+// ---------- sorteio ----------
+// Embaralha com gerador criptográfico e liga cada pessoa à próxima da fila (um único ciclo):
+// todos tiram exatamente uma pessoa, todos são tirados exatamente uma vez, ninguém tira a si mesmo.
+export function makePairs(ids) {
+  const order = [...ids];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const pairs = {};
+  order.forEach((giver, k) => { pairs[giver] = order[(k + 1) % order.length]; });
+  return pairs;
+}
+
+export function checkPairs(ids, pairs) {
+  const givers = Object.keys(pairs);
+  const targets = Object.values(pairs);
+  return givers.length === ids.length
+    && new Set(targets).size === ids.length
+    && ids.every((id) => pairs[id] && pairs[id] !== id && ids.includes(pairs[id]));
+}
+
+export async function acquireLock() {
+  try {
+    await writeJSON(LOCK, { at: new Date().toISOString() }, false);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const savePair = (token, data) => writeJSON(pairPath(token), data, false);
+export async function loadPair(token) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token || '')) return null;
+  try { return await readJSON(pairPath(token)); } catch { return null; }
+}
+
+export const newToken = () => crypto.randomBytes(18).toString('base64url');
+
+export function siteUrl(req) {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '');
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return `https://${req.headers.host}`;
+}
