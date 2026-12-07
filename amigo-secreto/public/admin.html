@@ -18,6 +18,8 @@
 .who{flex:1 1 160px}
 .who b{display:block}
 .who span{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.who .noemail{color:#b00020;font-weight:800}
+.who .shared{display:block;color:#8a5a00;font-size:13px;font-weight:800}
 .who em{display:block;color:var(--soft);font-size:13px;font-style:normal}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .sent{font-size:14px;font-weight:800;white-space:nowrap}
@@ -80,7 +82,7 @@
         <ul class="plist" id="plist"></ul>
         <form class="add" id="addform">
           <input id="nname" placeholder="Nome" required autocomplete="off">
-          <input id="nmail" type="email" placeholder="email@exemplo.com" required autocomplete="off">
+          <input id="nmail" type="email" placeholder="E-mail (pode ficar para depois)" autocomplete="off">
           <button class="btn" type="submit">Adicionar</button>
         </form>
         <p class="msg" id="listmsg"></p>
@@ -121,19 +123,21 @@
 
   function renderList() {
     const drawn = !!st.draw;
+    const shared = {};
+    st.participants.forEach((p) => { if (p.email) shared[p.email] = (shared[p.email] || 0) + 1; });
     $('plist').innerHTML = st.participants.map((p, i) => {
       const s = drawn ? st.draw.status[p.id] : null;
       const sent = s ? (s.sentAt ? '<span class="sent ok">✓ e-mail enviado</span>' : `<span class="sent bad">${esc(s.error || 'não enviado')}</span>`) : '';
       const n = (p.wishes || []).length;
       return `<li><div class="prow"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div>
-        <div class="who"><b>${esc(p.name)}</b><span>${esc(p.email)}</span><em>${n ? `${n} presente${n > 1 ? 's' : ''} na lista` : 'sem lista de desejos'}</em></div>
+        <div class="who"><b>${esc(p.name)}</b>${p.email ? `<span>${esc(p.email)}</span>` : '<span class="noemail">sem e-mail ainda</span>'}${p.email && shared[p.email] > 1 ? `<span class="shared">mesmo e-mail de: ${esc(st.participants.filter((x) => x.email === p.email && x.id !== p.id).map((x) => x.name).join(', '))}</span>` : ''}<em>${n ? `${n} presente${n > 1 ? 's' : ''} na lista` : 'sem lista de desejos'}</em></div>
         ${sent}<div class="acts">
           <button class="btn small ghost" data-edit="${p.id}">${editing === p.id ? 'Fechar' : 'Editar'}</button>
           ${drawn ? `<button class="btn small" data-resend="${p.id}">Reenviar</button>` : `<button class="btn small ghost" data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button>`}
         </div></div>
         ${editing === p.id ? `<form class="editor" data-form="${p.id}">
           <div class="two"><div><label for="en-${p.id}">Nome</label><input id="en-${p.id}" name="name" value="${esc(p.name)}" required></div>
-          <div><label for="ee-${p.id}">E-mail</label><input id="ee-${p.id}" name="email" type="email" value="${esc(p.email)}" required></div></div>
+          <div><label for="ee-${p.id}">E-mail</label><input id="ee-${p.id}" name="email" type="email" value="${esc(p.email)}" placeholder="pode ficar para depois"></div></div>
           <label for="ew-${p.id}">Lista de desejos: um presente por linha, no formato Presente | preço | link</label>
           <textarea id="ew-${p.id}" name="wishes" placeholder="Fone Bluetooth | R$ 150 | https://...">${esc(wishesToText(p.wishes))}</textarea>
           <div><button class="btn" type="submit">Salvar</button></div></form>` : ''}
@@ -147,7 +151,7 @@
 
   function mailCard() {
     if (st.emailReady) {
-      const opts = st.participants.map((p) => `<option value="${esc(p.email)}" ${p.email === testTo ? 'selected' : ''}>${esc(p.name)} (${esc(p.email)})</option>`).join('');
+      const opts = st.participants.filter((p) => p.email).map((p) => `<option value="${esc(p.email)}" ${p.email === testTo ? 'selected' : ''}>${esc(p.name)} (${esc(p.email)})</option>`).join('');
       const other = testTo === '__outro';
       return `<div class="mailcard"><b>E-mails saem de ${esc(st.emailFrom)}</b>
         <p>Mande um e-mail de teste para quem quiser. Ele abre um presente de mentira (Papai Noel) e não mexe no sorteio.</p>
@@ -169,12 +173,13 @@
       b.innerHTML = `${GIFT}<h3>Sorteio feito!</h3><p>Em ${esc(fmtDate(st.draw.when))}. ${ok} de ${n} e-mails enviados.</p>
         <p class="note">Nem esta página mostra quem tirou quem. Se alguém não achar o e-mail, use "Reenviar" ao lado do nome.</p>${mailCard()}`;
     } else {
-      const ready = st.emailReady && n >= 3;
+      const missing = st.participants.filter((p) => !p.email).map((p) => p.name);
+      const ready = st.emailReady && n >= 3 && !missing.length;
       b.innerHTML = `${GIFT}<h3>Pronto para sortear?</h3><p>${n} participantes. Ninguém tira a si mesmo nem é tirado duas vezes.</p>
         ${confirming ? `<div class="confirm"><p>O sorteio só pode ser feito <b>uma vez</b> e os e-mails saem na hora para as ${n} pessoas. Confirma?</p>
           <div class="row"><button class="btn gold" id="go">Sim, sortear agora</button><button class="btn ghost" id="cancel" style="color:#fff;border-color:#fff">Voltar</button></div></div>`
         : `<button class="btn gold" id="ask" ${ready ? '' : 'disabled'}>Sortear e enviar e-mails</button>
-          ${n < 3 ? '<p class="note">Precisa de pelo menos 3 pessoas.</p>' : ''}`}
+          ${n < 3 ? '<p class="note">Precisa de pelo menos 3 pessoas.</p>' : ''}${missing.length ? `<p class="note">Para sortear, falta o e-mail de: <b style="color:#fff">${esc(missing.join(', '))}</b>. Use "Editar" ao lado do nome.</p>` : ''}`}
         <p class="msg" id="drawmsg"></p>${mailCard()}`;
     }
     if ($('ask')) $('ask').onclick = () => { confirming = true; renderDraw(); };
@@ -201,7 +206,7 @@
   function render() {
     if (testTo === null || (testTo !== '__outro' && !st.participants.some((p) => p.email === testTo))) {
       const me = st.participants.find((p) => p.email === st.emailFrom);
-      testTo = me ? me.email : (st.participants[0]?.email || '__outro');
+      testTo = me ? me.email : (st.participants.find((p) => p.email)?.email || '__outro');
     }
     renderList(); renderDraw();
   }

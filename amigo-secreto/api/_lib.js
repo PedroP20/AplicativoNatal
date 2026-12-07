@@ -39,13 +39,22 @@ const newId = () => crypto.randomBytes(6).toString('hex');
 export async function loadState() {
   let s = null;
   try { s = await readJSON(STATE); } catch (e) { if (!/not found/i.test(String(e))) throw e; }
-  if (s) return s;
   let seed = [];
   try { seed = JSON.parse(process.env.SEED_PARTICIPANTS || '[]'); } catch {}
-  const fresh = {
-    participants: seed.map((p) => ({ id: newId(), name: p.name, email: p.email, wishes: p.wishes || [] })),
-    draw: null,
-  };
+  const seedVersion = process.env.SEED_VERSION || '1';
+  const toPerson = (p) => ({ id: newId(), name: String(p.name).trim(), email: String(p.email || '').trim().toLowerCase(), wishes: p.wishes || [] });
+  const key = (p) => `${String(p.name).trim().toLowerCase()}|${String(p.email || '').trim().toLowerCase()}`;
+  if (s) {
+    // Nova versão da lista inicial: inclui quem ainda não está (antes do sorteio), sem apagar nada.
+    if (!s.draw && (s.seedVersion || '1') !== seedVersion) {
+      const have = new Set(s.participants.map(key));
+      s.participants.push(...seed.filter((p) => !have.has(key(p))).map(toPerson));
+      s.seedVersion = seedVersion;
+      await saveState(s);
+    }
+    return s;
+  }
+  const fresh = { participants: seed.map(toPerson), draw: null, seedVersion };
   // Grava na primeira leitura para os ids ficarem fixos. Se outra requisição gravou antes, usa a dela.
   try { await writeJSON(STATE, fresh, false); } catch { return (await readJSON(STATE)) || fresh; }
   return fresh;

@@ -53,8 +53,9 @@ export default async function handler(req, res) {
         if (s.draw) return send(res, 409, { error: 'O sorteio já foi feito; não dá para incluir pessoas.' });
         const name = String(body.name || '').trim().slice(0, 60);
         const email = String(body.email || '').trim().toLowerCase();
-        if (!name || !EMAIL_RE.test(email)) return send(res, 400, { error: 'Preencha nome e um e-mail válido.' });
-        if (s.participants.some((p) => p.email.toLowerCase() === email)) return send(res, 400, { error: 'Esse e-mail já está na lista.' });
+        if (!name) return send(res, 400, { error: 'Preencha o nome.' });
+        if (email && !EMAIL_RE.test(email)) return send(res, 400, { error: 'E-mail inválido. Se ainda não tiver, deixe em branco.' });
+        if (s.participants.some((p) => p.name.toLowerCase() === name.toLowerCase())) return send(res, 400, { error: 'Já existe alguém com esse nome. Use um sobrenome ou apelido.' });
         s.participants.push({ id: crypto.randomBytes(6).toString('hex'), name, email, wishes: [] });
         await saveState(s);
         return send(res, 200, adminView(s));
@@ -77,7 +78,7 @@ export default async function handler(req, res) {
         }
         if (body.email !== undefined) {
           const email = String(body.email).trim().toLowerCase();
-          if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'E-mail inválido.' });
+          if (email ? !EMAIL_RE.test(email) : s.draw) return send(res, 400, { error: email ? 'E-mail inválido.' : 'Depois do sorteio o e-mail não pode ficar vazio.' });
           p.email = email;
         }
         if (body.wishes !== undefined) p.wishes = cleanWishes(body.wishes);
@@ -90,7 +91,8 @@ export default async function handler(req, res) {
         if (!emailConfigured()) return send(res, 400, { error: 'Configure a senha de app do Gmail no Vercel antes de sortear.' });
         const ids = s.participants.map((p) => p.id);
         if (ids.length < 3) return send(res, 400, { error: 'Precisa de pelo menos 3 pessoas.' });
-        if (s.participants.some((p) => !EMAIL_RE.test(p.email))) return send(res, 400, { error: 'Há e-mails inválidos na lista.' });
+        const missing = s.participants.filter((p) => !EMAIL_RE.test(p.email || '')).map((p) => p.name);
+        if (missing.length) return send(res, 400, { error: `Falta o e-mail de: ${missing.join(', ')}.` });
         if (!(await acquireLock())) return send(res, 409, { error: 'O sorteio já foi feito.' });
 
         const pairs = makePairs(ids);
