@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import {
   acquireLock, checkPairs, cleanWishes, isAdmin, loadState, mailHolder, makePairs,
-  newToken, wardsOf, readBody, saveState, savePair, send, siteUrl,
+  newToken, saveSimPair, wardsOf, readBody, saveState, savePair, send, siteUrl,
 } from './_lib.js';
-import { emailConfigured, sendRevealEmail } from './_email.js';
+import { emailConfigured, sendRevealEmail, sendSimReport } from './_email.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -127,6 +127,49 @@ export default async function handler(req, res) {
         for (const p of s.participants) if (mailHolder(s, p) === p) await sendTo(s, p.id, site);
         await saveState(s);
         return send(res, 200, adminView(s));
+      }
+
+      case 'simulate': {
+        // Sorteio de mentira com as pessoas de verdade: nada é gravado no estado e tudo vai só para o organizador.
+        if (!emailConfigured()) return send(res, 400, { error: 'Configure a senha de app do Gmail no Vercel.' });
+        const ids = s.participants.map((p) => p.id);
+        if (ids.length < 3) return send(res, 400, { error: 'Precisa de pelo menos 3 pessoas.' });
+        const me = process.env.GMAIL_USER;
+        const pairs = makePairs(ids);
+        const tokens = {};
+        for (const id of ids) {
+          tokens[id] = `sim-${newToken()}`;
+          await saveSimPair(tokens[id], { giverId: id, giverName: find(id).name, targetId: pairs[id], targetName: find(pairs[id]).name });
+        }
+        const holders = s.participants.filter((p) => mailHolder(s, p) === p);
+        const missing = s.participants.filter((p) => !EMAIL_RE.test(mailHolder(s, p).email || ''));
+        const targets = Object.values(pairs);
+        // Ordem da corrente: começa em alguém e segue quem cada um tirou.
+        const chain = [ids[0]];
+        while (chain.length < ids.length && pairs[chain.at(-1)] !== ids[0]) chain.push(pairs[chain.at(-1)]);
+        const checks = [
+          { t: `${ids.length} pessoas no sorteio, cada uma tirou exatamente 1 pessoa`, ok: ids.every((id) => pairs[id]) },
+          { t: `${new Set(targets).size} pessoas diferentes foram tiradas: ninguém foi tirado duas vezes`, ok: new Set(targets).size === ids.length },
+          { t: 'Ninguém tirou a si mesmo', ok: ids.every((id) => pairs[id] !== id) },
+          { t: 'Todo mundo está numa única corrente (ninguém fica num grupinho fechado)', ok: chain.length === ids.length },
+          { t: 'Verificação automática do sistema aprovou', ok: checkPairs(ids, pairs) },
+          { t: missing.length ? `Falta e-mail de: ${missing.map((p) => p.name).join(', ')}` : 'Todo mundo tem um e-mail para receber', ok: !missing.length },
+        ];
+        const rows = chain.map((id) => ({ giver: find(id).name, target: find(pairs[id]).name, inbox: mailHolder(s, find(id)).email || '(sem e-mail)', link: `${site}/presente/${tokens[id]}` }));
+        await sendSimReport({ to: me, rows, checks, emails: holders.length, site });
+        let copies = 0;
+        if (body.copies) {
+          for (const h of holders) {
+            if (!h.email) continue;
+            await sendRevealEmail({
+              to: me, nome: h.name, link: `${site}/presente/${tokens[h.id]}`, site,
+              wards: wardsOf(s, h.id).map((w) => ({ nome: w.name, link: `${site}/presente/${tokens[w.id]}` })),
+              prefix: `[SIMULAÇÃO para ${h.email}] `,
+            });
+            copies++;
+          }
+        }
+        return send(res, 200, { ok: true, sentTo: me, copies, allOk: checks.every((c) => c.ok), ...adminView(s) });
       }
 
       case 'resend': {

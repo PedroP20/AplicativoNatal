@@ -106,6 +106,7 @@ html,body{height:100%}
     if (d.error) throw new Error(d.error);
     first = String(d.giver);
     via = d.via || null;
+    if (d.sim) document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;left:0;right:0;bottom:0;z-index:9;background:#f4c448;color:#5a1010;text-align:center;font-weight:800;padding:8px">SIMULAÇÃO: este não é o sorteio de verdade</div>');
     const daDe = /^v[óo](\s|$)/i.test(first) ? 'da' : 'de';
     if (via) {
       rv.classList.add('has-via');

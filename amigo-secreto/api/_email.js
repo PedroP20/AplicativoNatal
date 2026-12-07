@@ -124,7 +124,7 @@ Ainda sem ideia? <a href="${site}/#participantes" style="color:#c8162e;font-weig
 </div>`;
 }
 
-export async function sendRevealEmail({ to, nome, link, site, wards = [], teste = false }) {
+export async function sendRevealEmail({ to, nome, link, site, wards = [], teste = false, prefix = '' }) {
   const multi = wards.length > 0;
   const outros = wards.map((w) => daDe(w.nome)).join(' e ');
   const text = multi
@@ -134,9 +134,35 @@ export async function sendRevealEmail({ to, nome, link, site, wards = [], teste 
   return getTransport().sendMail({
     from: { name: 'Amigo Secreto de Natal', address: process.env.GMAIL_USER },
     to,
-    subject: teste ? `${subject} (teste)` : subject,
+    subject: prefix + (teste ? `${subject} (teste)` : subject),
     text,
     html: emailHTML({ nome, link, site, wards }),
     attachments: [gifAttachment(site)],
+  });
+}
+
+// Relatório da simulação: só para o organizador.
+export async function sendSimReport({ to, rows, checks, emails, site }) {
+  const ok = checks.every((c) => c.ok);
+  const li = checks.map((c) => `<li style="margin:4px 0;">${c.ok ? '✅' : '❌'} ${esc(c.t)}</li>`).join('');
+  const tr = rows.map((r, i) => `<tr style="background:${i % 2 ? '#fff' : '#fbf5e8'};">
+<td style="padding:8px;border-bottom:1px solid #eee;color:#8a8f9c;">${i + 1}</td>
+<td style="padding:8px;border-bottom:1px solid #eee;"><b>${esc(r.giver)}</b></td>
+<td style="padding:8px;border-bottom:1px solid #eee;">➜</td>
+<td style="padding:8px;border-bottom:1px solid #eee;color:#c8162e;"><b>${esc(r.target)}</b></td>
+<td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;color:#5d6578;">${esc(r.inbox)}</td>
+<td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;"><a href="${r.link}" style="color:#145c3c;font-weight:bold;">abrir</a></td></tr>`).join('');
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#1d2433;max-width:680px;margin:0 auto;padding:16px;">
+<div style="background:#0b1a33;color:#f4c448;border-radius:14px;padding:18px 20px;"><div style="font-size:22px;font-weight:bold;">Simulação do sorteio</div>
+<div style="color:#a9b8d3;font-size:14px;margin-top:4px;">Só você recebeu isto. Nada foi gravado: o sorteio de verdade continua por fazer e vai sair diferente.</div></div>
+<h3 style="margin:18px 0 6px;color:${ok ? '#145c3c' : '#b00020'};">${ok ? 'Tudo certo' : 'Algo deu errado'}</h3><ul style="padding-left:18px;margin:0;">${li}</ul>
+<h3 style="margin:18px 0 6px;">Quem tirou quem (nesta simulação)</h3>
+<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:15px;">
+<tr style="text-align:left;color:#5d6578;font-size:13px;"><th style="padding:8px;">#</th><th style="padding:8px;">Pessoa</th><th></th><th style="padding:8px;">tirou</th><th style="padding:8px;">e-mail que receberia</th><th style="padding:8px;">página</th></tr>${tr}</table>
+<p style="font-size:14px;color:#5d6578;margin-top:16px;">${emails} e-mails seriam enviados (quem recebe por outra pessoa vai junto no e-mail dela). A ordem da tabela segue a corrente do sorteio: cada um tira o próximo, e o último tira o primeiro. Os links "abrir" mostram a página de revelação desta simulação.</p></div>`;
+  return getTransport().sendMail({
+    from: { name: 'Amigo Secreto de Natal', address: process.env.GMAIL_USER },
+    to, subject: `${ok ? '✅' : '❌'} Simulação do sorteio: relatório`, html,
+    text: rows.map((r) => `${r.giver} -> ${r.target}`).join('\n'),
   });
 }

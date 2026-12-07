@@ -154,6 +154,13 @@ export async function loadPair(token) {
   try { return await readJSON(pairPath(token)); } catch { return null; }
 }
 
+// Simulação: pares guardados à parte, nunca usados pelo sorteio de verdade.
+export const saveSimPair = (token, data) => writeJSON(`db/simulacao/${token}.json`, data, false);
+export async function loadSimPair(token) {
+  if (!/^sim-[A-Za-z0-9_-]{20,64}$/.test(token || '')) return null;
+  try { return await readJSON(`db/simulacao/${token}.json`); } catch { return null; }
+}
+
 export const newToken = () => crypto.randomBytes(18).toString('base64url');
 
 export function siteUrl(req) {

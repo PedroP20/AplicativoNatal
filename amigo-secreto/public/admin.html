@@ -55,6 +55,10 @@
 .msg.bad{color:#b00020}
 .drawbox .msg.ok{color:#7be0a0}
 .drawbox .msg.bad{color:#ffb3bd}
+.sim{margin-top:20px;padding-top:16px;border-top:1px dashed #ffffff33;text-align:left}
+.sim h4{margin:0 0 4px;color:#fff;font-size:17px}
+.sim .chk{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:14px;color:var(--muted)}
+.sim .chk input{width:auto;margin-top:3px}
 </style>
 </head>
 <body>
@@ -186,8 +190,21 @@
           <div class="row"><button class="btn gold" id="go">Sim, sortear agora</button><button class="btn ghost" id="cancel" style="color:#fff;border-color:#fff">Voltar</button></div></div>`
         : `<button class="btn gold" id="ask" ${ready ? '' : 'disabled'}>Sortear e enviar e-mails</button>
           ${n < 3 ? '<p class="note">Precisa de pelo menos 3 pessoas.</p>' : ''}${missing.length ? `<p class="note">Para sortear, falta o e-mail de: <b style="color:#fff">${esc(missing.join(', '))}</b>. Use "Editar" ao lado do nome.</p>` : ''}`}
+        <div class="sim"><h4>Ensaio do sorteio (só para você)</h4>
+          <p class="note">Faz um sorteio de mentira com estas ${n} pessoas e manda tudo só para ${esc(st.emailFrom || 'você')}: um relatório com quem tirou quem e as conferências. Ninguém mais recebe nada e o sorteio de verdade continua por fazer.</p>
+          <label class="chk"><input type="checkbox" id="simcopies" checked> Receber também uma cópia de cada e-mail, como cada pessoa receberia</label>
+          <button class="btn" id="simgo">Fazer ensaio</button><p class="msg" id="simmsg"></p></div>
         <p class="msg" id="drawmsg"></p>${mailCard()}`;
     }
+    if ($('simgo')) $('simgo').onclick = async () => {
+      if (busy) return; busy = true;
+      $('simgo').disabled = true; msg('simmsg', 'Sorteando e enviando para você… pode levar até 1 minuto.', true);
+      try {
+        const d = await api('simulate', { copies: $('simcopies').checked });
+        msg('simmsg', `${d.allOk ? 'Tudo certo!' : 'Atenção: veja o relatório.'} Relatório${d.copies ? ` + ${d.copies} cópias` : ''} enviado para ${d.sentTo}.`, d.allOk);
+      } catch (e) { msg('simmsg', e.message); }
+      $('simgo').disabled = false; busy = false;
+    };
     if ($('ask')) $('ask').onclick = () => { confirming = true; renderDraw(); };
     if ($('cancel')) $('cancel').onclick = () => { confirming = false; renderDraw(); };
     if ($('go')) $('go').onclick = async () => {

@@ -1,4 +1,4 @@
-import { loadPair, loadState, mailHolder, publicPerson, readBody, send } from './_lib.js';
+import { loadPair, loadSimPair, loadState, mailHolder, publicPerson, readBody, send } from './_lib.js';
 
 const DEMO = {
   giver: 'Você',
@@ -29,13 +29,14 @@ export default async function handler(req, res) {
       const h = mailHolder(s, p);
       return send(res, 200, { giver: p.name, via: h !== p ? h.name : null, demo: true });
     }
-    const pair = await loadPair(token);
+    const sim = String(token || '').startsWith('sim-');
+    const pair = sim ? await loadSimPair(token) : await loadPair(token);
     if (!pair) return send(res, 404, { error: 'Este link não é válido.' });
     const s = await loadState();
     if (req.method !== 'POST') {
       const p = s.participants.find((x) => x.id === pair.giverId);
       const h = p ? mailHolder(s, p) : null;
-      return send(res, 200, { giver: pair.giverName, via: h && h !== p ? h.name : null });
+      return send(res, 200, { giver: pair.giverName, via: h && h !== p ? h.name : null, sim });
     }
 
     const target = s.participants.find((p) => p.id === pair.targetId);
