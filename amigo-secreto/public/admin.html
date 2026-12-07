@@ -235,7 +235,10 @@
     if (st.draw) {
       const ok = Object.values(st.draw.status).filter((s) => s.sentAt).length;
       b.innerHTML = `${GIFT}<h3>Sorteio feito!</h3><p>Em ${esc(fmtDate(st.draw.when))}. ${ok} de ${n} e-mails enviados.</p>
-        <p class="note">Nem esta página mostra quem tirou quem. Se alguém não achar o e-mail, use "Reenviar" ao lado do nome.</p>${mailCard()}`;
+        <p class="note">Nem esta página mostra quem tirou quem. Se alguém não achar o e-mail, use "Reenviar" ao lado do nome.</p>
+        <div class="sim"><h4>Conferir o sorteio</h4>
+          <p class="note">O site confere o sorteio guardado e responde só se está tudo certo, sem mostrar nenhum nome.</p>
+          <button class="btn gold" id="verify">Conferir sorteio</button><div id="verifyout"></div></div>${mailCard()}`;
     } else {
       const missing = st.participants.filter((p) => !p.email && !(p.guardian && st.participants.find((x) => x.id === p.guardian)?.email)).map((p) => p.name);
       const ready = st.emailReady && n >= 3 && !missing.length;
@@ -250,6 +253,15 @@
           <button class="btn" id="simgo">Fazer ensaio</button><p class="msg" id="simmsg"></p></div>
         <p class="msg" id="drawmsg"></p>${mailCard()}`;
     }
+    if ($('verify')) $('verify').onclick = async () => {
+      $('verify').disabled = true; $('verifyout').innerHTML = '<p class="msg ok">Conferindo…</p>';
+      try {
+        const d = await api('verify');
+        $('verifyout').innerHTML = `<p class="msg ${d.allOk ? 'ok' : 'bad'}" style="font-size:18px">${d.allOk ? '✅ Tudo certo com o sorteio!' : '⚠️ Algo precisa de atenção:'}</p>
+          <ul style="margin:6px 0 0;padding-left:20px;color:#fff">${d.checks.map((c) => `<li>${c.ok ? '✅' : '❌'} ${esc(c.t)}</li>`).join('')}</ul>`;
+      } catch (e) { $('verifyout').innerHTML = `<p class="msg bad">${esc(e.message)}</p>`; }
+      $('verify').disabled = false;
+    };
     if ($('simgo')) $('simgo').onclick = async () => {
       if (busy) return; busy = true;
       $('simgo').disabled = true; msg('simmsg', 'Sorteando e enviando para você… pode levar até 1 minuto.', true);

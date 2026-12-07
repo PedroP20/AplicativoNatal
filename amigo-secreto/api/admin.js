@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {
-  acquireLock, checkPairs, cleanWishes, isAdmin, loadState, mailHolder, makePairs,
+  acquireLock, checkPairs, cleanWishes, isAdmin, loadPair, loadState, mailHolder, makePairs,
   newToken, saveSimPair, wardsOf, readBody, saveState, savePair, send, siteUrl,
 } from './_lib.js';
 import { emailConfigured, sendRevealEmail, sendSimReport } from './_email.js';
@@ -171,6 +171,35 @@ export default async function handler(req, res) {
           }
         }
         return send(res, 200, { ok: true, sentTo: me, copies, allOk: checks.every((c) => c.ok), ...adminView(s) });
+      }
+
+      case 'verify': {
+        // Confere o sorteio gravado sem revelar nada: só contagens e sim/não.
+        if (!s.draw) return send(res, 400, { error: 'O sorteio ainda não foi feito.' });
+        const ids = s.participants.map((p) => p.id);
+        const pairs = {};
+        let files = 0, consistent = true;
+        for (const id of ids) {
+          const g = s.draw.givers[id];
+          const pair = g ? await loadPair(g.token) : null;
+          if (!pair) continue;
+          files++;
+          if (pair.giverId !== id) consistent = false;
+          pairs[id] = pair.targetId;
+        }
+        const targets = Object.values(pairs);
+        let len = 1, cur = ids[0];
+        while (pairs[cur] && pairs[cur] !== ids[0] && len <= ids.length) { cur = pairs[cur]; len++; }
+        const sent = ids.filter((id) => s.draw.givers[id]?.sentAt).length;
+        const checks = [
+          { t: `${files} de ${ids.length} pessoas têm o seu sorteio guardado`, ok: files === ids.length && consistent },
+          { t: 'Cada pessoa tirou exatamente 1 pessoa da lista', ok: targets.length === ids.length && targets.every((t) => ids.includes(t)) },
+          { t: `${new Set(targets).size} pessoas diferentes foram tiradas: ninguém foi tirado duas vezes`, ok: new Set(targets).size === ids.length },
+          { t: 'Ninguém tirou a si mesmo', ok: ids.every((id) => pairs[id] && pairs[id] !== id) },
+          { t: 'Todo mundo está numa única corrente (ninguém fica num grupinho fechado)', ok: len === ids.length && pairs[cur] === ids[0] },
+          { t: `${sent} de ${ids.length} e-mails marcados como enviados`, ok: sent === ids.length },
+        ];
+        return send(res, 200, { checks, allOk: checks.every((c) => c.ok), ...adminView(s) });
       }
 
       case 'resend': {
