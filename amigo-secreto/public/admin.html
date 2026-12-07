@@ -29,7 +29,27 @@
 .sent.bad{color:#b00020}
 .editor{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .editor label{font-size:14px;font-weight:800;color:var(--soft)}
-.editor textarea{min-height:120px;font-size:15px}
+.gifts{margin-top:10px;padding:14px;border-radius:16px;background:#fffaf0;border:2px solid #f0e2c4}
+.gifts h4{margin:0 0 10px;font-size:17px;color:var(--ink)}
+.glist{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
+.g{background:#fff;border:1.5px solid #e9dcbf;border-radius:14px;padding:12px 14px}
+.g .gh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.g .num{flex:none;background:var(--red);color:#fff;font-weight:900;font-size:13px;padding:3px 10px;border-radius:999px}
+.g .gt{font-weight:800;font-size:17px;color:var(--ink);overflow-wrap:anywhere}
+.g .gl{display:block;font-size:14px;overflow-wrap:anywhere;margin:2px 0}
+.g .gl a{color:#1f5fae}
+.g .gl.none{color:#8a8170;font-style:italic}
+.g .gp{display:inline-block;margin-top:2px;background:#e6f4ea;color:var(--pine);font-weight:900;font-size:13px;padding:2px 9px;border-radius:999px}
+.g .gacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.g.confirm-del{border-color:#e8a1ab;background:#fff5f6}
+.g.confirm-del p{margin:0 0 8px;font-weight:800;color:#8f0e22}
+.gform{display:grid;gap:6px}
+.gform label{font-size:14px;font-weight:800;color:var(--soft)}
+.gform label small{font-weight:600}
+.gform .gacts{margin-top:6px}
+.gempty{color:var(--soft);font-style:italic;margin:0 0 10px}
+.btn.del{background:#fff;color:#b00020;border:2px solid #e8a1ab}
+.btn.addw{width:100%;border:2px dashed var(--pine);background:#fff;color:var(--pine)}
 .two{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
 @media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
 .add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;margin-top:12px}
@@ -107,7 +127,7 @@
   lights($('lights'));
   let pw = '';
   try { pw = sessionStorage.getItem('as-pw') || ''; } catch {}
-  let st = null, editing = null, confirming = false, busy = false, testTo = null, testOther = '';
+  let st = null, editing = null, gifts = null, wEdit = null, wDel = null, confirming = false, busy = false, testTo = null, testOther = '';
 
   async function api(action, extra = {}) {
     const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, action, ...extra }) });
@@ -119,13 +139,42 @@
   function logout() { pw = ''; try { sessionStorage.removeItem('as-pw'); } catch {} $('v-login').hidden = false; $('v-admin').hidden = true; }
   function msg(id, text, ok) { const el = $(id); el.textContent = text || ''; el.className = 'msg ' + (ok ? 'ok' : 'bad'); }
 
-  const wishesToText = (w) => (w || []).map((x) => [x.t, x.p, x.link].filter((v, i) => v || i === 0).join(' | ')).join('\n');
-  const textToWishes = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-    const parts = l.split('|').map((s) => s.trim());
-    const link = parts.find((s) => /^https?:\/\//i.test(s)) || '';
-    const rest = parts.filter((s) => s !== link);
-    return { t: rest[0] || '', p: rest[1] || '', link };
-  });
+
+
+  // ---------- presentes de uma pessoa: um cartão por pedido ----------
+  const wishForm = (p, k, w) => `<form class="gform" data-wform="${p.id}" data-k="${k}">
+      <label for="wt-${k}">Nome do desejo</label>
+      <input id="wt-${k}" name="t" value="${esc(w.t || '')}" placeholder="ex.: Fone de ouvido Bluetooth" maxlength="140" required>
+      <label for="wl-${k}">Link do produto <small>(opcional)</small></label>
+      <input id="wl-${k}" name="link" value="${esc(w.link || '')}" placeholder="Cole aqui o link da loja" inputmode="url" autocomplete="off">
+      <label for="wp-${k}">Preço <small>(opcional)</small></label>
+      <input id="wp-${k}" name="p" value="${esc(w.p || '')}" placeholder="ex.: R$ 150" maxlength="30">
+      <div class="gacts"><button class="btn" type="submit">Salvar pedido</button><button class="btn ghost" type="button" data-wcancel="1">Cancelar</button></div>
+    </form>`;
+
+  function giftsHTML(p) {
+    const list = p.wishes || [];
+    const item = (w, k) => {
+      if (wEdit === k) return `<li class="g"><div class="gh"><span class="num">Pedido ${k + 1}</span></div>${wishForm(p, k, w)}</li>`;
+      if (wDel === k) return `<li class="g confirm-del"><p>Remover o pedido ${k + 1} "${esc(w.t)}"?</p>
+        <div class="gacts"><button class="btn small del" data-wdelok="${k}">Sim, remover</button><button class="btn small ghost" data-wcancel="1">Não</button></div></li>`;
+      return `<li class="g"><div class="gh"><span class="num">Pedido ${k + 1}</span><span class="gt">${esc(w.t)}</span></div>
+        ${w.link ? `<span class="gl">🔗 <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">${esc(w.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}${w.link.length > 70 ? '…' : ''}</a></span>` : '<span class="gl none">sem link</span>'}
+        ${w.p ? `<span class="gp">${esc(w.p)}</span>` : ''}
+        <div class="gacts"><button class="btn small ghost" data-wedit="${k}">✏️ Editar</button><button class="btn small del" data-wdel="${k}">🗑️ Remover</button></div></li>`;
+    };
+    return `<div class="gifts"><h4>🎁 Lista de desejos de ${esc(p.name)}</h4>
+      ${list.length ? `<ol class="glist">${list.map(item).join('')}</ol>` : (wEdit === 'new' ? '' : '<p class="gempty">Nenhum pedido ainda.</p>')}
+      ${wEdit === 'new' ? `<div class="g" style="margin-bottom:12px"><div class="gh"><span class="num">Pedido ${list.length + 1}</span><span class="gt">Novo</span></div>${wishForm(p, 'new', {})}</div>`
+        : `<button class="btn addw" data-wadd="1">+ Adicionar ${list.length ? 'outro pedido' : 'o primeiro pedido'}</button>`}
+      <p class="msg" id="giftmsg"></p></div>`;
+  }
+
+  async function saveWishes(id, list, ok) {
+    st = await api('update', { id, wishes: list });
+    wEdit = null; wDel = null; renderList();
+    msg('giftmsg', ok, true);
+  }
 
   function renderList() {
     const drawn = !!st.draw;
@@ -143,7 +192,8 @@
       return `<li><div class="prow"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div>
         <div class="who"><b>${esc(p.name)}</b>${holderOf(p) ? `<span class="via">✉️ recebe pelo e-mail de ${esc(holderOf(p).name)}</span>` : p.email ? `<span>${esc(p.email)}</span>` : '<span class="noemail">sem e-mail ainda</span>'}${st.participants.filter((x) => x.guardian === p.id).map((x) => `<span class="via">✉️ também recebe o de ${esc(x.name)}</span>`).join('')}${p.email && shared[p.email] > 1 ? `<span class="shared">mesmo e-mail de: ${esc(st.participants.filter((x) => x.email === p.email && x.id !== p.id).map((x) => x.name).join(', '))}</span>` : ''}${p.family ? `<span class="via" style="color:#5d6578">🏠 ${esc(p.family)}</span>` : ''}<em>${n ? `${n} presente${n > 1 ? 's' : ''} na lista` : 'sem lista de desejos'}</em></div>
         ${sent}<div class="acts">
-          <button class="btn small ghost" data-edit="${p.id}">${editing === p.id ? 'Fechar' : 'Editar'}</button>
+          <button class="btn small${gifts === p.id ? '' : ' gold'}" data-gifts="${p.id}">${gifts === p.id ? 'Fechar presentes' : `🎁 Presentes${n ? ` (${n})` : ''}`}</button>
+          <button class="btn small ghost" data-edit="${p.id}">${editing === p.id ? 'Fechar' : 'Editar dados'}</button>
           ${drawn ? `<button class="btn small" data-resend="${p.id}">Reenviar</button>` : `<button class="btn small ghost" data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button>`}
         </div></div>
         ${editing === p.id ? `<form class="editor" data-form="${p.id}">
@@ -153,9 +203,8 @@
           <input id="ef-${p.id}" name="family" list="families" value="${esc(p.family || '')}" placeholder="ex.: Família 1">
           ${drawn ? '' : `<label for="eg-${p.id}">Não tem e-mail? Quem recebe por esta pessoa</label>
           <select id="eg-${p.id}" name="guardian"><option value="">Ninguém: usa o próprio e-mail</option>${st.participants.filter((x) => x.id !== p.id && x.email && !x.guardian).map((x) => `<option value="${esc(x.id)}" ${p.guardian === x.id ? 'selected' : ''}>${esc(x.name)} (${esc(x.email)})</option>`).join('')}</select>`}
-          <label for="ew-${p.id}">Lista de desejos: um presente por linha, no formato Presente | preço | link</label>
-          <textarea id="ew-${p.id}" name="wishes" placeholder="Fone Bluetooth | R$ 150 | https://...">${esc(wishesToText(p.wishes))}</textarea>
           <div><button class="btn" type="submit">Salvar</button></div></form>` : ''}
+        ${gifts === p.id ? giftsHTML(p) : ''}
       </li>`;
     }).join('');
     $('addform').hidden = drawn;
@@ -258,6 +307,19 @@
     const t = e.target.closest('button');
     if (!t || busy) return;
     if (t.dataset.edit) { editing = editing === t.dataset.edit ? null : t.dataset.edit; renderList(); return; }
+    if (t.dataset.gifts) { gifts = gifts === t.dataset.gifts ? null : t.dataset.gifts; wEdit = null; wDel = null; renderList(); return; }
+    const focusForm = () => { const i = $('plist').querySelector('.gform input'); if (i) i.focus(); };
+    if (t.dataset.wadd) { wEdit = 'new'; wDel = null; renderList(); focusForm(); return; }
+    if (t.dataset.wedit) { wEdit = Number(t.dataset.wedit); wDel = null; renderList(); focusForm(); return; }
+    if (t.dataset.wdel) { wDel = Number(t.dataset.wdel); wEdit = null; renderList(); return; }
+    if (t.dataset.wcancel) { wEdit = null; wDel = null; renderList(); return; }
+    if (t.dataset.wdelok) {
+      const p = st.participants.find((x) => x.id === gifts);
+      const list = (p.wishes || []).filter((_, k) => k !== Number(t.dataset.wdelok));
+      busy = true;
+      try { await saveWishes(p.id, list, 'Pedido removido.'); } catch (err) { msg('giftmsg', err.message); }
+      busy = false; return;
+    }
     busy = true;
     try {
       if (t.dataset.del) {
@@ -273,11 +335,24 @@
 
   $('plist').onsubmit = async (e) => {
     e.preventDefault();
+    if (e.target.dataset.wform) {
+      const f = e.target, p = st.participants.find((x) => x.id === f.dataset.wform);
+      let link = f.elements['link'].value.trim();
+      if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+      const w = { t: f.elements['t'].value.trim(), p: f.elements['p'].value.trim(), link };
+      if (!w.t) { msg('giftmsg', 'Escreva o nome do desejo.'); return; }
+      const list = [...(p.wishes || [])];
+      if (f.dataset.k === 'new') list.push(w); else list[Number(f.dataset.k)] = w;
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Salvando…';
+      try { await saveWishes(p.id, list, 'Pedido salvo.'); }
+      catch (err) { btn.disabled = false; btn.textContent = 'Salvar pedido'; msg('giftmsg', err.message); }
+      return;
+    }
     const f = e.target, id = f.dataset.form;
     const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Salvando…';
     try {
       const extra = f.elements['guardian'] ? { guardian: f.elements['guardian'].value } : {};
-      st = await api('update', { id, name: f.elements['name'].value, email: f.elements['email'].value, family: f.elements['family'].value, wishes: textToWishes(f.elements['wishes'].value), ...extra });
+      st = await api('update', { id, name: f.elements['name'].value, email: f.elements['email'].value, family: f.elements['family'].value, ...extra });
       editing = null; render(); msg('listmsg', 'Salvo.', true);
     } catch (err) { btn.disabled = false; btn.textContent = 'Salvar'; msg('listmsg', err.message); }
   };
