@@ -71,7 +71,7 @@ Ainda sem ideia? <a href="${site}/#participantes" style="color:#c8162e;font-weig
 <tr><td style="padding:0 32px;"><div style="border-top:1px dashed #e6d9bf;height:1px;line-height:1px;font-size:0;">&nbsp;</div></td></tr>
 
 <tr><td style="padding:18px 32px 24px 32px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#8a8f9c;">
-O link é só seu: não encaminhe este e-mail. E nada de contar pra ninguém até o dia da troca!
+<b style="color:#3a4256;">Guarde este e-mail.</b> Para ver de novo quem você tirou, é só abrir este e-mail e tocar outra vez em "Abrir meu presente". O link é só seu: não encaminhe. E nada de contar pra ninguém até o dia da troca!
 </td></tr>
 
 </table>

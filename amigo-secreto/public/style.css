@@ -27,6 +27,7 @@ h2{font:700 clamp(30px,4vw,40px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 .ball::before{content:"";position:absolute;top:-6px;left:50%;width:10px;height:7px;margin-left:-5px;background:var(--goldd);border-radius:2px}
 .tags{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .tag{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 18px 16px;box-shadow:0 2px 0 var(--line)}
+.tag.focus{outline:4px solid var(--gold);box-shadow:0 0 0 10px #f4c44840}
 .tag::before{content:"";position:absolute;top:10px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--paper);border:2px solid var(--line)}
 .tag::after{content:"";position:absolute;top:-14px;left:50%;width:2px;height:28px;background:var(--red);transform:rotate(12deg)}
 .taghead{display:flex;align-items:center;gap:12px;margin:8px 0 10px}

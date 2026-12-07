@@ -34,7 +34,7 @@
     <div class="steps">
       <div class="step"><b>1. O sorteio</b><p>Todo mundo entra numa fila embaralhada e cada pessoa tira a próxima. Ninguém tira a si mesmo e ninguém é tirado duas vezes.</p></div>
       <div class="step"><b>2. O e-mail</b><p>Cada pessoa recebe um e-mail com um presente fechado. O nome sorteado não aparece no e-mail.</p></div>
-      <div class="step"><b>3. A revelação</b><p>O botão do e-mail abre um link só seu. Toque no presente, o laço se desfaz e aparece quem você tirou.</p></div>
+      <div class="step"><b>3. A revelação</b><p>O botão do e-mail abre um link só seu. Toque no presente, o laço se desfaz e aparece quem você tirou. Para ver de novo, é só abrir o mesmo e-mail e tocar outra vez em "Abrir meu presente".</p></div>
       <div class="step"><b>4. O presente</b><p>Volte aqui, veja a lista de desejos da pessoa e boas compras. Bico calado até a troca!</p></div>
     </div>
   </section>
@@ -51,6 +51,7 @@
   function route() {
     const h = (location.hash || '#participantes').slice(1);
     const view = h === 'como-funciona' ? h : 'participantes';
+    if (h.startsWith('pessoa-')) focusPerson(h.slice(7));
     $('v-participantes').hidden = view !== 'participantes';
     $('v-como-funciona').hidden = view !== 'como-funciona';
     document.querySelectorAll('#nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + view));
@@ -58,12 +59,21 @@
   window.addEventListener('hashchange', route);
   route();
 
+  function focusPerson(id) {
+    const el = document.getElementById('pessoa-' + id);
+    if (!el) return;
+    document.querySelectorAll('.tag.focus').forEach((t) => t.classList.remove('focus'));
+    el.classList.add('focus');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   fetch('/api/public').then((r) => r.json()).then((d) => {
     if (d.error) throw new Error(d.error);
     $('status').innerHTML = d.drawn
       ? `<span>🎁</span><span><b>Sorteio feito</b> em ${esc(fmtDate(d.when))}. Confira seu e-mail para abrir o seu presente.</span>`
       : `<span>🎄</span><span><b>${d.participants.length} participantes.</b> O sorteio ainda não foi feito.</span>`;
-    $('tags').innerHTML = d.participants.map((p, i) => `<article class="tag"><div class="taghead"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div><h3>${esc(p.name)}</h3></div>${wishHTML(p.wishes)}</article>`).join('');
+    $('tags').innerHTML = d.participants.map((p, i) => `<article class="tag" id="pessoa-${esc(p.id)}"><div class="taghead"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div><h3>${esc(p.name)}</h3></div>${wishHTML(p.wishes)}</article>`).join('');
+    if (location.hash.startsWith('#pessoa-')) focusPerson(location.hash.slice(8));
   }).catch(() => { $('status').innerHTML = '<span class="err">Não foi possível carregar a lista agora. Atualize a página.</span>'; });
 }
 </script>
