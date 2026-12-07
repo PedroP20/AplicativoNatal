@@ -69,7 +69,13 @@ export async function loadState() {
     // Nova versão da lista inicial: inclui quem ainda não está (antes do sorteio), sem apagar nada.
     if (!s.draw && (s.seedVersion || '1') !== seedVersion) {
       const have = new Set(s.participants.map(key));
-      s.participants.push(...seed.filter((p) => !have.has(key(p))).map(toPerson));
+      const sameName = (p) => s.participants.find((x) => x.name.toLowerCase() === String(p.name).trim().toLowerCase());
+      // Quem já está na lista sem e-mail recebe o e-mail da nova versão (não cria a pessoa de novo).
+      for (const p of seed) {
+        const x = sameName(p), email = String(p.email || '').trim().toLowerCase();
+        if (x && !x.email && email) x.email = email;
+      }
+      s.participants.push(...seed.filter((p) => !have.has(key(p)) && !sameName(p)).map(toPerson));
       linkGuardians(s.participants, seed);
       s.seedVersion = seedVersion;
       await saveState(s);
