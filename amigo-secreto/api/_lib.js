@@ -71,6 +71,12 @@ export async function loadState() {
       const have = new Set(s.participants.map(key));
       const sameName = (p) => s.participants.find((x) => x.name.toLowerCase() === String(p.name).trim().toLowerCase());
       // Quem já está na lista sem e-mail recebe o e-mail da nova versão (não cria a pessoa de novo).
+      // Entrada com "id" de quem já está na lista: só troca o nome (ex.: "Pedro (2)" -> "Pedro Gomes").
+      for (const p of seed.filter((q) => q.id)) {
+        const x = s.participants.find((y) => y.id === p.id), name = String(p.name || '').trim().slice(0, 60);
+        if (x && name && !s.participants.some((y) => y !== x && y.name.toLowerCase() === name.toLowerCase())) x.name = name;
+      }
+      seed = seed.filter((q) => !q.id);
       for (const p of seed) {
         const x = sameName(p), email = String(p.email || '').trim().toLowerCase();
         if (x && !x.email && email) x.email = email;
