@@ -133,12 +133,15 @@
     st.participants.forEach((p) => { if (p.email) shared[p.email] = (shared[p.email] || 0) + 1; });
     const byId = (id) => st.participants.find((x) => x.id === id);
     const holderOf = (p) => (p.guardian && byId(p.guardian)?.email ? byId(p.guardian) : null);
+    const fams = [...new Set(st.participants.map((p) => p.family).filter(Boolean))].sort();
+    if (!$('families')) document.body.insertAdjacentHTML('beforeend', '<datalist id="families"></datalist>');
+    $('families').innerHTML = fams.map((f) => `<option value="${esc(f)}">`).join('');
     $('plist').innerHTML = st.participants.map((p, i) => {
       const s = drawn ? st.draw.status[p.id] : null;
       const sent = s ? (s.sentAt ? '<span class="sent ok">✓ e-mail enviado</span>' : `<span class="sent bad">${esc(s.error || 'não enviado')}</span>`) : '';
       const n = (p.wishes || []).length;
       return `<li><div class="prow"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div>
-        <div class="who"><b>${esc(p.name)}</b>${holderOf(p) ? `<span class="via">✉️ recebe pelo e-mail de ${esc(holderOf(p).name)}</span>` : p.email ? `<span>${esc(p.email)}</span>` : '<span class="noemail">sem e-mail ainda</span>'}${st.participants.filter((x) => x.guardian === p.id).map((x) => `<span class="via">✉️ também recebe o de ${esc(x.name)}</span>`).join('')}${p.email && shared[p.email] > 1 ? `<span class="shared">mesmo e-mail de: ${esc(st.participants.filter((x) => x.email === p.email && x.id !== p.id).map((x) => x.name).join(', '))}</span>` : ''}<em>${n ? `${n} presente${n > 1 ? 's' : ''} na lista` : 'sem lista de desejos'}</em></div>
+        <div class="who"><b>${esc(p.name)}</b>${holderOf(p) ? `<span class="via">✉️ recebe pelo e-mail de ${esc(holderOf(p).name)}</span>` : p.email ? `<span>${esc(p.email)}</span>` : '<span class="noemail">sem e-mail ainda</span>'}${st.participants.filter((x) => x.guardian === p.id).map((x) => `<span class="via">✉️ também recebe o de ${esc(x.name)}</span>`).join('')}${p.email && shared[p.email] > 1 ? `<span class="shared">mesmo e-mail de: ${esc(st.participants.filter((x) => x.email === p.email && x.id !== p.id).map((x) => x.name).join(', '))}</span>` : ''}${p.family ? `<span class="via" style="color:#5d6578">🏠 ${esc(p.family)}</span>` : ''}<em>${n ? `${n} presente${n > 1 ? 's' : ''} na lista` : 'sem lista de desejos'}</em></div>
         ${sent}<div class="acts">
           <button class="btn small ghost" data-edit="${p.id}">${editing === p.id ? 'Fechar' : 'Editar'}</button>
           ${drawn ? `<button class="btn small" data-resend="${p.id}">Reenviar</button>` : `<button class="btn small ghost" data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button>`}
@@ -146,6 +149,8 @@
         ${editing === p.id ? `<form class="editor" data-form="${p.id}">
           <div class="two"><div><label for="en-${p.id}">Nome</label><input id="en-${p.id}" name="name" value="${esc(p.name)}" required></div>
           <div><label for="ee-${p.id}">E-mail</label><input id="ee-${p.id}" name="email" type="email" value="${esc(p.email)}" placeholder="pode ficar para depois"></div></div>
+          <label for="ef-${p.id}">Família (agrupa as etiquetas na lista de desejos)</label>
+          <input id="ef-${p.id}" name="family" list="families" value="${esc(p.family || '')}" placeholder="ex.: Família 1">
           ${drawn ? '' : `<label for="eg-${p.id}">Não tem e-mail? Quem recebe por esta pessoa</label>
           <select id="eg-${p.id}" name="guardian"><option value="">Ninguém: usa o próprio e-mail</option>${st.participants.filter((x) => x.id !== p.id && x.email && !x.guardian).map((x) => `<option value="${esc(x.id)}" ${p.guardian === x.id ? 'selected' : ''}>${esc(x.name)} (${esc(x.email)})</option>`).join('')}</select>`}
           <label for="ew-${p.id}">Lista de desejos: um presente por linha, no formato Presente | preço | link</label>
@@ -272,7 +277,7 @@
     const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Salvando…';
     try {
       const extra = f.elements['guardian'] ? { guardian: f.elements['guardian'].value } : {};
-      st = await api('update', { id, name: f.elements['name'].value, email: f.elements['email'].value, wishes: textToWishes(f.elements['wishes'].value), ...extra });
+      st = await api('update', { id, name: f.elements['name'].value, email: f.elements['email'].value, family: f.elements['family'].value, wishes: textToWishes(f.elements['wishes'].value), ...extra });
       editing = null; render(); msg('listmsg', 'Salvo.', true);
     } catch (err) { btn.disabled = false; btn.textContent = 'Salvar'; msg('listmsg', err.message); }
   };

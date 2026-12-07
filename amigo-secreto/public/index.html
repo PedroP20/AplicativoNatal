@@ -5,18 +5,159 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amigo Secreto de Natal</title>
 <meta name="description" content="Lista de desejos do nosso amigo secreto de Natal.">
+<meta name="theme-color" content="#0b1a33">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='10' y='38' width='80' height='56' rx='6' fill='%23c8162e'/><rect x='44' y='38' width='12' height='56' fill='%23f4c448'/><rect x='4' y='26' width='92' height='16' rx='4' fill='%23e8404f'/><circle cx='36' cy='18' r='12' fill='%23f4c448'/><circle cx='64' cy='18' r='12' fill='%23f4c448'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<style>
+/* ---------- fundo: neve caindo ---------- */
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.sky i{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);animation:fall var(--t) linear infinite;animation-delay:var(--d);filter:blur(var(--b))}
+@keyframes fall{to{transform:translate(var(--x),110vh)}}
+header.band,main.band,footer.band{position:relative;z-index:1}
+
+/* ---------- topo ---------- */
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px}
+.count{display:flex;align-items:center;gap:12px;background:#ffffff10;border:1px solid #ffffff22;border-radius:18px;padding:10px 16px;backdrop-filter:blur(6px)}
+.count b{font:900 34px/1 Nunito,sans-serif;color:var(--gold)}
+.count span{color:var(--muted);font-size:14px;line-height:1.25}
+.count .tree{font-size:30px;animation:sway 3s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(6deg)}}
+
+/* ---------- busca + famílias ---------- */
+.tools{position:sticky;top:0;z-index:5;margin:0 calc(-1*clamp(18px,3vw,36px)) 18px;padding:14px clamp(18px,3vw,36px) 12px;background:linear-gradient(var(--paper) 78%,#fffaf000);}
+.search{position:relative;display:flex;align-items:center}
+.search .ico{position:absolute;left:18px;font-size:22px;pointer-events:none}
+.search input{height:62px;font-size:19px;font-weight:600;padding:0 56px 0 54px;border-radius:999px;border:2.5px solid #ead9b5;background:#fff;box-shadow:0 6px 20px #8f0e2212;transition:border-color .2s,box-shadow .2s}
+.search input::placeholder{color:#a29a8a;font-weight:400}
+.search input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 6px #f4c44840,0 6px 20px #8f0e2212}
+.search .clear{position:absolute;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#f3ead8;color:var(--ink);font-size:18px;font-weight:900;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;border:2px solid var(--fc,#e6d9bf);background:#fff;color:var(--ink);font:800 15px Nunito,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:transform .15s,background .2s,color .2s}
+.chip:hover{transform:translateY(-2px)}
+.chip .dot{width:12px;height:12px;border-radius:50%;background:var(--fc)}
+.chip[aria-pressed=true]{background:var(--fc,var(--ink));color:#fff;border-color:var(--fc,var(--ink))}
+.chip[aria-pressed=true] .dot{background:#fff}
+
+/* ---------- seções de família ---------- */
+.fam{margin:6px 0 34px;scroll-margin-top:150px}
+.famhead{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.famhead .orn{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 32% 28%,#ffffff70 0 16%,transparent 17%),var(--fc);box-shadow:0 6px 16px color-mix(in srgb,var(--fc) 40%,transparent);position:relative}
+.famhead .orn::before{content:"";position:absolute;top:-7px;left:50%;width:12px;height:8px;margin-left:-6px;background:var(--goldd);border-radius:3px}
+.famhead h3{font:700 clamp(28px,4vw,36px)/1 'Mountains of Christmas',serif;margin:0;color:var(--ink)}
+.famhead small{display:block;color:var(--soft);font-weight:700;font-size:14px;margin-top:2px}
+.famhead::after{content:"";flex:1;height:3px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--fc) 0 14px,transparent 14px 22px);opacity:.35}
+
+/* ---------- etiquetas (cards) ---------- */
+.cards{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 1px 0 #e6d9bf,0 10px 26px -12px #5a101040;transition:transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s;animation:rise .55s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.96)}}
+.card:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 1px 0 #e6d9bf,0 22px 40px -14px #5a101060}
+.card:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.card:active{transform:scale(.97)}
+.card .top{height:78px;position:relative;background:linear-gradient(135deg,var(--fc),color-mix(in srgb,var(--fc) 60%,#000));overflow:hidden}
+.card .top::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,#fff3 2px,transparent 3px) 0 0/22px 22px,radial-gradient(circle at 70% 60%,#fff2 1.5px,transparent 2.5px) 0 0/30px 30px}
+.card .ribbon{position:absolute;top:0;bottom:0;left:50%;width:16px;margin-left:-8px;background:var(--gold);box-shadow:inset -5px 0 0 var(--goldd)}
+.card .bow{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:26px;filter:drop-shadow(0 2px 2px #0004);transition:transform .35s}
+.card:hover .bow{transform:translateX(-50%) rotate(-12deg) scale(1.15)}
+.card .av{width:78px;height:78px;margin:-40px auto 0;border-radius:50%;display:grid;place-items:center;font:900 34px/1 Nunito,sans-serif;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--fc) 80%,#fff),var(--fc));border:5px solid #fff;box-shadow:0 6px 14px #0003;position:relative;z-index:1}
+.card .body{padding:10px 16px 16px;text-align:center;display:flex;flex-direction:column;flex:1}
+.card .nm{font:900 24px/1.15 Nunito,sans-serif;color:var(--ink);margin:2px 0 8px;overflow-wrap:anywhere}
+.card .nm mark{background:#ffe28a;color:inherit;border-radius:6px;padding:0 2px}
+.pill{align-self:center;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--fc) 12%,#fff);color:color-mix(in srgb,var(--fc) 85%,#000)}
+.pill.soon{background:#f4efe4;color:#8a8170}
+.prev{list-style:none;margin:12px 0 0;padding:0;text-align:left;font-size:14px;color:var(--soft)}
+.prev li{display:flex;gap:8px;align-items:baseline;padding:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prev li::before{content:"🎁";font-size:12px}
+.prev li span{overflow:hidden;text-overflow:ellipsis}
+.card .cta{margin-top:auto;padding-top:14px}
+.card .cta span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:999px;background:var(--fc);color:#fff;font:800 16px Nunito,sans-serif;transition:filter .2s,gap .2s}
+.card:hover .cta span{filter:brightness(1.1);gap:12px}
+
+.empty-search{text-align:center;padding:40px 10px;color:var(--soft)}
+.empty-search b{display:block;font:700 30px 'Mountains of Christmas',serif;color:var(--red)}
+.skel{height:300px;border-radius:22px;background:linear-gradient(90deg,#f4ecdc 25%,#fbf6ec 50%,#f4ecdc 75%) 0 0/200% 100%;animation:shim 1.2s infinite}
+@keyframes shim{to{background-position:-200% 0}}
+
+/* ---------- janela com a lista (modal / folha) ---------- */
+dialog.sheet{border:0;padding:0;margin:auto;width:min(560px,94vw);max-height:min(86vh,820px);border-radius:26px;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px #000a;overflow:hidden;display:flex;flex-direction:column}
+dialog.sheet:not([open]){display:none}
+dialog.sheet::backdrop{background:#051026b3;backdrop-filter:blur(4px)}
+dialog.sheet[open]{animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
+dialog.sheet[open]::backdrop{animation:fade .3s}
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.94)}}
+@keyframes fade{from{opacity:0}}
+.sh-top{position:relative;padding:22px 22px 18px;color:#fff;background:linear-gradient(135deg,var(--fc),color-mix(in srgb,var(--fc) 55%,#000));overflow:hidden;flex:none}
+.sh-top::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,#fff3 2px,transparent 3px) 0 0/24px 24px;opacity:.7}
+.sh-top .row{position:relative;display:flex;align-items:center;gap:14px}
+.sh-top .av{flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font:900 32px Nunito,sans-serif;background:#ffffff26;border:3px solid #ffffff90}
+.sh-top h2{font:900 clamp(26px,6vw,34px)/1.1 Nunito,sans-serif;color:#fff;margin:0;overflow-wrap:anywhere}
+.sh-top p{margin:4px 0 0;color:#ffffffcc;font-weight:700}
+.sh-x{position:absolute;top:12px;right:12px;z-index:2;width:46px;height:46px;border-radius:50%;border:0;background:#ffffff2e;color:#fff;font-size:22px;font-weight:900;cursor:pointer}
+.sh-x:hover{background:#ffffff45}
+.sh-handle{display:none}
+.sh-body{padding:18px 20px 8px;overflow-y:auto;overscroll-behavior:contain;flex:1}
+.sh-hint{display:flex;gap:10px;align-items:center;background:#fff3d6;border-radius:14px;padding:10px 14px;font-weight:700;color:#6b4d00;margin:0 0 14px}
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.wi{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start;background:#fff;border:2px solid #efe3c8;border-radius:18px;padding:14px;animation:rise .45s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*70ms + 120ms)}
+.wi .n{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:900 18px Nunito,sans-serif;color:#fff;background:var(--fc)}
+.wi .t{font-weight:800;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.wi .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--soft)}
+.wi .price{background:#e6f4ea;color:var(--pine);font-weight:900;padding:3px 10px;border-radius:999px;font-size:15px}
+.wi .go{grid-column:1/-1;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;background:var(--gold);color:#5a1010;font:900 17px Nunito,sans-serif;text-decoration:none;box-shadow:0 4px 0 var(--goldd);transition:transform .1s,box-shadow .1s}
+.wi .go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--goldd)}
+.wi .nolink{grid-column:1/-1;margin-top:6px;font-size:14px;color:#8a8170;font-style:italic}
+.sh-empty{text-align:center;padding:22px 6px 10px}
+.sh-empty .big{font-size:56px;animation:sway 2.4s ease-in-out infinite;display:inline-block}
+.sh-empty b{display:block;font:700 28px 'Mountains of Christmas',serif;color:var(--red);margin:6px 0}
+.sh-empty p{color:var(--soft);margin:0 auto;max-width:34ch}
+.sh-foot{flex:none;display:flex;gap:10px;align-items:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid #efe3c8;background:var(--paper)}
+.sh-foot .nav{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #e2d3b3;background:#fff;font-size:22px;font-weight:900;color:var(--ink);cursor:pointer}
+.sh-foot .nav:disabled{opacity:.35;cursor:default}
+.sh-foot .close{flex:1;min-height:52px;font-size:17px}
+.sh-foot .pos{display:none}
+
+@media (max-width:620px){
+  dialog.sheet{width:100%;max-width:100%;margin:auto 0 0;max-height:92vh;border-radius:26px 26px 0 0}
+  dialog.sheet[open]{animation:up .45s cubic-bezier(.2,1.1,.3,1)}
+  @keyframes up{from{transform:translateY(100%)}}
+  .sh-handle{display:block;position:absolute;top:8px;left:50%;width:46px;height:5px;margin-left:-23px;border-radius:5px;background:#ffffff80;z-index:2}
+  .tools{margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
+  .search input{height:58px;font-size:18px}
+  .sub{font-size:15px}
+  .count{padding:6px 12px;gap:8px;border-radius:14px}
+  .count b{font-size:24px}.count .tree{font-size:22px}.count span{font-size:12px}
+  .hero{gap:10px}
+  nav{margin-top:14px}
+}
+@media (max-width:420px){
+  .cards{grid-template-columns:1fr 1fr;gap:12px}
+  .card .top{height:58px}
+  .card .av{width:64px;height:64px;font-size:28px;margin-top:-34px;border-width:4px}
+  .card .nm{font-size:19px}
+  .card .body{padding:8px 10px 12px}
+  .prev{display:none}
+  .pill{font-size:13px;padding:4px 10px}
+  .card .cta span{min-height:42px;font-size:15px}
+}
+</style>
 </head>
 <body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+
 <header class="band"><div class="wrap">
   <div class="lights" id="lights"></div>
-  <h1>Amigo Secreto <b>de Natal</b></h1>
-  <p class="sub">A lista de desejos de todo mundo, num lugar só.</p>
+  <div class="hero">
+    <div>
+      <h1>Amigo Secreto <b>de Natal</b></h1>
+      <p class="sub">Toque no nome de alguém para ver o que essa pessoa quer ganhar.</p>
+    </div>
+    <div class="count" id="count" hidden></div>
+  </div>
   <nav id="nav">
-    <a href="#participantes">Participantes</a>
+    <a href="#participantes">🎁 Lista de desejos</a>
     <a href="#como-funciona">Como funciona</a>
   </nav>
 </div></header>
@@ -24,9 +165,15 @@
 <main class="band" style="padding-top:0"><div class="wrap sheet">
   <section id="v-participantes">
     <div class="status" id="status">Carregando…</div>
-    <h2>Lista de desejos</h2>
-    <p class="lead">Cada etiqueta é uma pessoa do amigo secreto. Tirou alguém? Procure o nome e escolha um presente da lista.</p>
-    <div class="tags" id="tags"></div>
+    <div class="tools">
+      <div class="search">
+        <span class="ico" aria-hidden="true">🔍</span>
+        <input id="q" type="search" placeholder="Procure um nome… ex.: Vó Bia" autocomplete="off" aria-label="Procurar pessoa pelo nome">
+        <button class="clear" id="clear" type="button" aria-label="Limpar busca" hidden>✕</button>
+      </div>
+      <div class="chips" id="chips" role="toolbar" aria-label="Ir para a família"></div>
+    </div>
+    <div id="fams"><div class="cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
   </section>
   <section id="v-como-funciona" hidden>
     <h2>Como funciona</h2>
@@ -35,46 +182,231 @@
       <div class="step"><b>1. O sorteio</b><p>Todo mundo entra numa fila embaralhada e cada pessoa tira a próxima. Ninguém tira a si mesmo e ninguém é tirado duas vezes.</p></div>
       <div class="step"><b>2. O e-mail</b><p>Cada pessoa recebe um e-mail com um presente fechado. O nome sorteado não aparece no e-mail.</p></div>
       <div class="step"><b>3. A revelação</b><p>O botão do e-mail abre um link só seu. Toque no presente, o laço se desfaz e aparece quem você tirou. Para ver de novo, é só abrir o mesmo e-mail e tocar outra vez em "Abrir meu presente".</p></div>
-      <div class="step"><b>4. O presente</b><p>Volte aqui, veja a lista de desejos da pessoa e boas compras. Bico calado até a troca!</p></div>
+      <div class="step"><b>4. O presente</b><p>Volte aqui, toque no nome da pessoa e veja a lista de desejos, com o link de cada produto. Bico calado até a troca!</p></div>
     </div>
   </section>
 </div></main>
 <footer class="band"><a href="/admin">Área do organizador</a></footer>
 
+<dialog class="sheet" id="sheet" aria-labelledby="sh-name">
+  <div class="sh-top"><span class="sh-handle"></span>
+    <button class="sh-x" id="sh-x" type="button" aria-label="Fechar">✕</button>
+    <div class="row"><div class="av" id="sh-av"></div><div><h2 id="sh-name"></h2><p id="sh-sub"></p></div></div>
+  </div>
+  <div class="sh-body" id="sh-body"></div>
+  <div class="sh-foot">
+    <button class="nav" id="sh-prev" type="button" aria-label="Pessoa anterior">‹</button>
+    <button class="btn ghost close" id="sh-close" type="button">Fechar</button>
+    <button class="nav" id="sh-next" type="button" aria-label="Próxima pessoa">›</button>
+  </div>
+</dialog>
+
 <script src="/common.js"></script>
 <script>
 {
-  const { esc, col, initial, lights, wishHTML, fmtDate } = window.AS;
+  const { esc, lights, fmtDate } = window.AS;
   const $ = (id) => document.getElementById(id);
   lights($('lights'));
 
+  // neve
+  if (matchMedia('(max-width:620px)').matches) $('q').placeholder = 'Procure um nome…';
+  $('sky').innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${2 + (i % 4) * 2}px;--o:${0.35 + (i % 5) * 0.12};--b:${i % 3 ? 0 : 1}px;--t:${9 + (i % 6) * 3}s;--d:-${(i * 1.3) % 18}s;--x:${(i % 2 ? 1 : -1) * (20 + (i % 4) * 15)}px"></i>`).join('');
+
+  const FAM_COLORS = ['#c8162e', '#145c3c', '#1f5fae', '#b8790a', '#7b2d8e', '#0f7a78', '#d4572a'];
+  const FAM_ICONS = ['🎄', '⭐', '❄️', '🔔', '🕯️', '🦌', '🍪'];
+  const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const initial = (n) => esc((String(n).replace(/^v[óo]\s+/i, '').trim()[0] || '?').toUpperCase());
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+
+  let people = [], groups = [], order = [], current = null, openedByClick = false, query = '';
+
+  // ---------- navegação entre abas ----------
   function route() {
     const h = (location.hash || '#participantes').slice(1);
     const view = h === 'como-funciona' ? h : 'participantes';
-    if (h.startsWith('pessoa-')) focusPerson(h.slice(7));
     $('v-participantes').hidden = view !== 'participantes';
     $('v-como-funciona').hidden = view !== 'como-funciona';
     document.querySelectorAll('#nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + view));
+    if (h.startsWith('pessoa-')) openPerson(h.slice(7));
+    else if ($('sheet').open) closeSheet(true);
   }
   window.addEventListener('hashchange', route);
-  route();
 
-  function focusPerson(id) {
-    const el = document.getElementById('pessoa-' + id);
-    if (!el) return;
-    document.querySelectorAll('.tag.focus').forEach((t) => t.classList.remove('focus'));
-    el.classList.add('focus');
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // ---------- montar as famílias ----------
+  function build() {
+    const fams = [];
+    for (const p of people) {
+      const key = p.family || 'Outros';
+      let g = fams.find((f) => f.name === key);
+      if (!g) fams.push((g = { name: key, members: [] }));
+      g.members.push(p);
+    }
+    fams.sort((a, b) => (a.name === 'Outros') - (b.name === 'Outros') || a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+    fams.forEach((g, i) => {
+      g.color = FAM_COLORS[i % FAM_COLORS.length];
+      g.icon = FAM_ICONS[i % FAM_ICONS.length];
+      g.id = 'fam-' + i;
+      g.members.sort((a, b) => (a.ord ?? 999) - (b.ord ?? 999) || a._i - b._i);
+      g.members.forEach((p) => { p.color = g.color; p.famName = g.name; });
+    });
+    groups = fams;
+    order = fams.flatMap((g) => g.members);
   }
 
+  function hl(name) {
+    if (!query) return esc(name);
+    const n = norm(name), k = n.indexOf(query);
+    if (k < 0) return esc(name);
+    // a normalização mantém o tamanho para letras latinas comuns, então os índices batem
+    return esc(name.slice(0, k)) + '<mark>' + esc(name.slice(k, k + query.length)) + '</mark>' + esc(name.slice(k + query.length));
+  }
+
+  function card(p, i) {
+    const n = (p.wishes || []).length;
+    return `<button class="card" type="button" data-id="${esc(p.id)}" style="--fc:${p.color};--i:${i}" aria-label="Ver a lista de desejos de ${esc(p.name)}">
+      <div class="top"><span class="ribbon"></span><span class="bow">🎀</span></div>
+      <div class="av">${initial(p.name)}</div>
+      <div class="body">
+        <div class="nm">${hl(p.name)}</div>
+        ${n ? `<span class="pill">🎁 ${plural(n, 'desejo', 'desejos')}</span>` : '<span class="pill soon">✨ Lista em breve</span>'}
+        ${n ? `<ul class="prev">${p.wishes.slice(0, 2).map((w) => `<li><span>${esc(w.t)}</span></li>`).join('')}${n > 2 ? `<li><span>e mais ${n - 2}…</span></li>` : ''}</ul>` : ''}
+        <div class="cta"><span>${n ? 'Ver lista' : 'Abrir'} <b aria-hidden="true">→</b></span></div>
+      </div>
+    </button>`;
+  }
+
+  function render() {
+    let i = 0;
+    const shown = groups.map((g) => ({ ...g, members: g.members.filter((p) => !query || norm(p.name).includes(query)) })).filter((g) => g.members.length);
+    $('fams').innerHTML = shown.length ? shown.map((g) => `<section class="fam" id="${g.id}" style="--fc:${g.color}">
+      <div class="famhead"><span class="orn">${g.icon}</span><div><h3>${esc(g.name)}</h3><small>${g.members.map((p) => esc(p.name)).join(' · ')}</small></div></div>
+      <div class="cards">${g.members.map((p) => card(p, i++)).join('')}</div></section>`).join('')
+      : `<div class="empty-search"><div style="font-size:52px">🔎</div><b>Ninguém com esse nome</b>Confira a escrita ou <button class="btn small ghost" id="reset" type="button">ver todo mundo</button></div>`;
+    if ($('reset')) $('reset').onclick = () => setQuery('');
+  }
+
+  function chips() {
+    $('chips').innerHTML = groups.map((g) => `<button class="chip" type="button" data-fam="${g.id}" style="--fc:${g.color}"><span class="dot"></span>${esc(g.name)}</button>`).join('');
+  }
+
+  // ---------- busca ----------
+  function setQuery(v) {
+    $('q').value = v;
+    query = norm(v);
+    $('clear').hidden = !v;
+    render();
+  }
+  $('q').addEventListener('input', (e) => { query = norm(e.target.value); $('clear').hidden = !e.target.value; render(); });
+  $('q').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const hits = order.filter((p) => norm(p.name).includes(query));
+      if (hits.length === 1) { e.preventDefault(); $('q').blur(); go(hits[0].id); }
+    }
+  });
+  $('clear').onclick = () => { setQuery(''); $('q').focus(); };
+  $('chips').onclick = (e) => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    if (query) setQuery('');
+    document.getElementById(c.dataset.fam)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('fams').onclick = (e) => { const c = e.target.closest('.card'); if (c) go(c.dataset.id); };
+
+  // ---------- janela da pessoa ----------
+  function go(id) { openedByClick = true; location.hash = 'pessoa-' + id; }
+
+  function fill(p) {
+    current = p;
+    const sh = $('sheet');
+    sh.style.setProperty('--fc', p.color);
+    $('sh-av').innerHTML = initial(p.name);
+    $('sh-name').textContent = p.name;
+    const n = (p.wishes || []).length;
+    $('sh-sub').textContent = `${p.famName} · ${n ? plural(n, 'desejo', 'desejos') : 'lista ainda vazia'}`;
+    $('sh-body').innerHTML = n
+      ? `${n > 1 ? `<p class="sh-hint"><span aria-hidden="true">👉</span><span>${esc(p.name)} deu ${n} opções. É só escolher <b>uma</b> delas!</span></p>` : ''}
+        <ol class="wl">${p.wishes.map((w, i) => `<li class="wi" style="--i:${i}">
+          <span class="n">${i + 1}</span>
+          <span class="t">${esc(w.t)}</span>
+          <span class="meta">${w.p ? `<span class="price">${esc(w.p)}</span>` : ''}${safe(w.link) ? `<span>🛒 ${esc(host(w.link))}</span>` : ''}</span>
+          ${safe(w.link) ? `<a class="go" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Ver produto na loja ↗</a>` : '<span class="nolink">Sem link: procure em qualquer loja 😉</span>'}
+        </li>`).join('')}</ol>`
+      : `<div class="sh-empty"><span class="big">🎁</span><b>A lista ainda não chegou</b><p>${esc(p.name)} ainda não escolheu os presentes. Volte daqui a pouco que ela aparece aqui!</p></div>`;
+    $('sh-body').scrollTop = 0;
+    const k = order.indexOf(p);
+    $('sh-prev').disabled = k <= 0;
+    $('sh-next').disabled = k >= order.length - 1;
+  }
+
+  function openPerson(id) {
+    const p = people.find((x) => x.id === id);
+    if (!p) return;
+    fill(p);
+    if (!$('sheet').open) $('sheet').showModal();
+    $('sh-close').focus();
+  }
+
+  function closeSheet(fromHash) {
+    const sh = $('sheet');
+    if (sh.open) sh.close();
+    if (!fromHash && location.hash.startsWith('#pessoa-')) {
+      if (openedByClick) history.back();
+      else history.replaceState(null, '', '#participantes');
+    }
+    openedByClick = false;
+    const c = current && document.querySelector(`.card[data-id="${CSS.escape(current.id)}"]`);
+    if (c) c.focus({ preventScroll: true });
+  }
+
+  function step(d) {
+    const k = order.indexOf(current) + d;
+    if (k < 0 || k >= order.length) return;
+    history.replaceState(null, '', '#pessoa-' + order[k].id);
+    fill(order[k]);
+  }
+
+  $('sh-x').onclick = $('sh-close').onclick = () => closeSheet(false);
+  $('sh-prev').onclick = () => step(-1);
+  $('sh-next').onclick = () => step(1);
+  $('sheet').addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(false); });
+  $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(false); }); // toque fora
+  $('sheet').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+  // arrastar para baixo fecha (celular)
+  let y0 = null;
+  $('sheet').querySelector('.sh-top').addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  $('sheet').querySelector('.sh-top').addEventListener('touchend', (e) => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70) closeSheet(false); y0 = null; });
+
+  // ---------- contagem para o Natal ----------
+  function countdown() {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    const xmas = new Date(now.getFullYear(), 11, 25);
+    const days = Math.ceil((xmas - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    const el = $('count');
+    if (days > 0) el.innerHTML = `<span class="tree">🎄</span><b>${days}</b><span>${days === 1 ? 'dia para' : 'dias para'}<br>o Natal</span>`;
+    else if (days === 0) el.innerHTML = '<span class="tree">🎄</span><span><b style="font-size:24px">Feliz Natal!</b></span>';
+    else return;
+    el.hidden = false;
+  }
+  countdown();
+
+  route();
   fetch('/api/public').then((r) => r.json()).then((d) => {
     if (d.error) throw new Error(d.error);
+    people = d.participants.map((p, i) => ({ ...p, _i: i }));
+    build();
+    chips();
+    render();
+    const wishes = people.reduce((a, p) => a + (p.wishes || []).length, 0);
     $('status').innerHTML = d.drawn
-      ? `<span>🎁</span><span><b>Sorteio feito</b> em ${esc(fmtDate(d.when))}. Confira seu e-mail para abrir o seu presente.</span>`
-      : `<span>🎄</span><span><b>${d.participants.length} participantes.</b> O sorteio ainda não foi feito.</span>`;
-    $('tags').innerHTML = d.participants.map((p, i) => `<article class="tag" id="pessoa-${esc(p.id)}"><div class="taghead"><div class="ball" style="--c:${col(i)}">${initial(p.name)}</div><h3>${esc(p.name)}</h3></div>${wishHTML(p.wishes)}</article>`).join('');
-    if (location.hash.startsWith('#pessoa-')) focusPerson(location.hash.slice(8));
-  }).catch(() => { $('status').innerHTML = '<span class="err">Não foi possível carregar a lista agora. Atualize a página.</span>'; });
+      ? `<span style="font-size:26px">🎁</span><span><b>Sorteio feito</b> em ${esc(fmtDate(d.when))}. Abra o seu e-mail para descobrir quem você tirou, e depois procure a pessoa aqui.</span>`
+      : `<span style="font-size:26px">🎄</span><span><b>${people.length} pessoas</b> em ${plural(groups.length, 'família', 'famílias')}${wishes ? `, ${plural(wishes, 'desejo', 'desejos')} na lista` : ''}. O sorteio ainda não foi feito.</span>`;
+    if (location.hash.startsWith('#pessoa-')) openPerson(location.hash.slice(8));
+  }).catch(() => { $('status').innerHTML = '<span class="err">Não foi possível carregar a lista agora. Atualize a página.</span>'; $('fams').innerHTML = ''; });
 }
 </script>
 </body>

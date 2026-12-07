@@ -90,6 +90,7 @@ export default async function handler(req, res) {
           p.email = email;
         }
         if (body.wishes !== undefined) p.wishes = cleanWishes(body.wishes);
+        if (body.family !== undefined) p.family = String(body.family).trim().slice(0, 40);
         if (body.guardian !== undefined) {
           if (s.draw) return send(res, 409, { error: 'Depois do sorteio não dá para mudar quem recebe o e-mail.' });
           const g = body.guardian ? find(body.guardian) : null;

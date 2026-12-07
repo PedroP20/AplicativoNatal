@@ -63,7 +63,7 @@ export async function loadState() {
   let seed = [];
   try { seed = JSON.parse(process.env.SEED_PARTICIPANTS || '[]'); } catch {}
   const seedVersion = process.env.SEED_VERSION || '1';
-  const toPerson = (p) => ({ id: newId(), name: String(p.name).trim(), email: String(p.email || '').trim().toLowerCase(), wishes: p.wishes || [] });
+  const toPerson = (p) => ({ id: newId(), name: String(p.name).trim(), email: String(p.email || '').trim().toLowerCase(), wishes: p.wishes || [], ...(p.family ? { family: String(p.family) } : {}), ...(Number.isFinite(p.ord) ? { ord: p.ord } : {}) });
   const key = (p) => `${String(p.name).trim().toLowerCase()}|${String(p.email || '').trim().toLowerCase()}`;
   if (s) {
     // Nova versão da lista inicial: inclui quem ainda não está (antes do sorteio), sem apagar nada.
@@ -75,6 +75,8 @@ export async function loadState() {
       for (const p of seed.filter((q) => q.id)) {
         const x = s.participants.find((y) => y.id === p.id), name = String(p.name || '').trim().slice(0, 60);
         if (x && name && !s.participants.some((y) => y !== x && y.name.toLowerCase() === name.toLowerCase())) x.name = name;
+        if (x && p.family !== undefined) x.family = String(p.family).trim().slice(0, 40);
+        if (x && Number.isFinite(p.ord)) x.ord = p.ord;
       }
       seed = seed.filter((q) => !q.id);
       for (const p of seed) {
@@ -106,7 +108,7 @@ export function cleanWishes(list) {
   })).filter((w) => w.t);
 }
 
-export const publicPerson = (p) => ({ id: p.id, name: p.name, wishes: p.wishes || [] });
+export const publicPerson = (p) => ({ id: p.id, name: p.name, wishes: p.wishes || [], family: p.family || '', ord: p.ord ?? null });
 
 // ---------- autenticação do organizador ----------
 export function isAdmin(password) {
