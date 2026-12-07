@@ -52,6 +52,11 @@ html,body{height:100%}
 @keyframes pop{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 .back{position:absolute;top:max(16px,env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:4;color:var(--muted);font-weight:800;text-decoration:none}
 .err{color:#ffb3bd}
+.via{display:none;margin:0 auto 16px;max-width:460px;background:#145c3c;color:#fff;border:3px solid #78e696;border-radius:16px;padding:12px 16px;font-size:18px;line-height:1.35;font-weight:600}
+.via b{color:#ffe28a;font-size:22px}
+.has-via .via{display:block}
+.card .for{display:none;background:#eef8f1;color:#145c3c;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-weight:800}
+.has-via .card .for{display:block}
 </style>
 </head>
 <body>
@@ -59,18 +64,20 @@ html,body{height:100%}
   <div class="snow" id="snow"></div>
   <a class="back" href="/">← lista de desejos</a>
   <div class="rv">
+    <p class="via" id="via"></p>
     <p class="hi" id="hi">Seu presente chegou!</p>
     <p class="hint" id="hint">Abrindo…</p>
     <button class="tap" id="tap" type="button"><span class="hand" aria-hidden="true">👇</span>Toque no presente</button>
     <button class="giftbtn" id="giftbtn" aria-label="Abrir o presente" disabled></button>
     <div id="conf"></div>
     <div class="card" role="status" aria-live="polite">
-      <small>Você tirou</small>
+      <div class="for" id="for"></div>
+      <small id="youdrew">Você tirou</small>
       <div class="name" id="name"></div>
       <small>Lista de desejos</small>
       <div id="wishes"></div>
       <div class="row"><a class="btn gold" id="towish" href="/#participantes">🎁 Ver a lista de presentes</a><button class="btn ghost" id="close">Fechar o presente</button></div>
-      <p class="again"><b>Quer ver de novo depois?</b> É só abrir o mesmo e-mail e tocar outra vez no botão amarelo <b>"Abrir meu presente"</b>. Ele funciona quantas vezes você quiser.</p>
+      <p class="again" id="again"><b>Quer ver de novo depois?</b> É só abrir o mesmo e-mail e tocar outra vez no botão amarelo <b>"Abrir meu presente"</b>. Ele funciona quantas vezes você quiser.</p>
     </div>
   </div>
 </div>
@@ -90,14 +97,26 @@ html,body{height:100%}
     return `<span class="conf" style="--c:${['#f4c448', '#c8162e', '#ffffff', '#78e696'][i % 4]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 80}px;--r:${(i * 97) % 720}deg"></span>`;
   }).join('');
 
-  let target = null, first = '';
-  const idleHint = () => `Este presente é só para <b>${esc(first)}</b>. Não é você? Feche esta página sem tocar.`;
+  let target = null, first = '', via = null;
+  const idleHint = () => via
+    ? `Abra junto com <b>${esc(first)}</b> e conte o nome só para ${/^v[óo](\s|$)/i.test(first) ? 'ela' : 'essa pessoa'}.`
+    : `Este presente é só para <b>${esc(first)}</b>. Não é você? Feche esta página sem tocar.`;
 
   fetch('/api/reveal?t=' + encodeURIComponent(token)).then((r) => r.json()).then((d) => {
     if (d.error) throw new Error(d.error);
-    first = String(d.giver).split(' ')[0];
-    $('hi').textContent = d.demo ? 'Seu presente chegou! (teste)' : `${first}, seu presente chegou!`;
-    $('hint').innerHTML = d.demo ? 'Este é um presente de teste. Toque para ver a animação.' : idleHint();
+    first = String(d.giver);
+    via = d.via || null;
+    const daDe = /^v[óo](\s|$)/i.test(first) ? 'da' : 'de';
+    if (via) {
+      rv.classList.add('has-via');
+      $('via').innerHTML = `${esc(via)}, este <b>NÃO</b> é o seu presente.<br>Este é o presente ${daDe} <b>${esc(first.toUpperCase())}</b>.`;
+      $('for').textContent = `Amigo secreto ${daDe} ${first}`;
+      $('youdrew').textContent = `${first} tirou`;
+      document.title = `Presente ${daDe} ${first}`;
+    }
+    const test = d.demo ? ' (teste)' : '';
+    $('hi').textContent = first === 'Você' ? `Seu presente chegou!${test}` : via ? `Presente ${daDe} ${first}${test}` : `${first}, seu presente chegou!${test}`;
+    $('hint').innerHTML = first === 'Você' ? 'Este é um presente de teste. Toque para ver a animação.' : idleHint() + (d.demo ? ' <br>(Teste: o nome sorteado será o Papai Noel.)' : '');
     $('giftbtn').disabled = false;
     rv.classList.add('ready');
   }).catch((e) => {
@@ -109,7 +128,8 @@ html,body{height:100%}
   function open() {
     $('name').textContent = target.name;
     $('wishes').innerHTML = wishHTML(target.wishes);
-    $('towish').textContent = `🎁 Ver presentes de ${String(target.name).split(' ')[0]}`;
+    $('towish').textContent = `🎁 Ver presentes ${/^v[óo](\s|$)/i.test(target.name) ? 'da' : 'de'} ${target.name}`;
+    if (via) $('again').innerHTML = `<b>Quer ver de novo depois?</b> É só abrir o mesmo e-mail e tocar outra vez no botão <b>verde</b> do presente ${/^v[óo](\s|$)/i.test(first) ? 'da' : 'de'} ${esc(first)}.`;
     $('towish').href = target.id ? `/#pessoa-${encodeURIComponent(target.id)}` : '/#participantes';
     rv.classList.remove('shake', 'closed');
     void rv.offsetWidth;

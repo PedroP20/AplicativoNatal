@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import {
-  acquireLock, checkPairs, cleanWishes, isAdmin, loadState, makePairs,
-  newToken, readBody, saveState, savePair, send, siteUrl,
+  acquireLock, checkPairs, cleanWishes, isAdmin, loadState, mailHolder, makePairs,
+  newToken, wardsOf, readBody, saveState, savePair, send, siteUrl,
 } from './_lib.js';
 import { emailConfigured, sendRevealEmail } from './_email.js';
 
@@ -20,16 +20,24 @@ function adminView(s) {
   };
 }
 
+// Envia o e-mail de uma pessoa. Se ela recebe por outra (ex.: Vó Bia -> Érica), vai o e-mail
+// combinado do responsável, com um botão para cada um. O status vale para todos desse e-mail.
 async function sendTo(s, id, site) {
-  const p = s.participants.find((x) => x.id === id);
-  const g = s.draw.givers[id];
+  const holder = mailHolder(s, s.participants.find((x) => x.id === id));
+  const wards = wardsOf(s, holder.id).filter((w) => s.draw.givers[w.id]);
+  const group = [holder, ...wards].map((x) => s.draw.givers[x.id]);
   try {
-    await sendRevealEmail({ to: p.email, nome: p.name, link: `${site}/presente/${g.token}`, site });
-    g.sentAt = new Date().toISOString();
-    g.error = null;
+    await sendRevealEmail({
+      to: holder.email,
+      nome: holder.name,
+      link: `${site}/presente/${s.draw.givers[holder.id].token}`,
+      wards: wards.map((w) => ({ nome: w.name, link: `${site}/presente/${s.draw.givers[w.id].token}` })),
+      site,
+    });
+    for (const g of group) { g.sentAt = new Date().toISOString(); g.error = null; }
   } catch (e) {
-    console.error('email', p.email, e?.message);
-    g.error = 'Falha no envio';
+    console.error('email', holder.email, e?.message);
+    for (const g of group) g.error = 'Falha no envio';
   }
 }
 
@@ -78,10 +86,17 @@ export default async function handler(req, res) {
         }
         if (body.email !== undefined) {
           const email = String(body.email).trim().toLowerCase();
-          if (email ? !EMAIL_RE.test(email) : s.draw) return send(res, 400, { error: email ? 'E-mail inválido.' : 'Depois do sorteio o e-mail não pode ficar vazio.' });
+          if (email ? !EMAIL_RE.test(email) : (s.draw && p.email)) return send(res, 400, { error: email ? 'E-mail inválido.' : 'Depois do sorteio o e-mail não pode ficar vazio.' });
           p.email = email;
         }
         if (body.wishes !== undefined) p.wishes = cleanWishes(body.wishes);
+        if (body.guardian !== undefined) {
+          if (s.draw) return send(res, 409, { error: 'Depois do sorteio não dá para mudar quem recebe o e-mail.' });
+          const g = body.guardian ? find(body.guardian) : null;
+          if (body.guardian && (!g || g.id === p.id || g.guardian)) return send(res, 400, { error: 'Escolha outra pessoa para receber o e-mail.' });
+          if (g && wardsOf(s, p.id).length) return send(res, 400, { error: `${p.name} já recebe por outra pessoa; não pode receber por ${g.name}.` });
+          if (g) p.guardian = g.id; else delete p.guardian;
+        }
         await saveState(s);
         return send(res, 200, adminView(s));
       }
@@ -91,7 +106,7 @@ export default async function handler(req, res) {
         if (!emailConfigured()) return send(res, 400, { error: 'Configure a senha de app do Gmail no Vercel antes de sortear.' });
         const ids = s.participants.map((p) => p.id);
         if (ids.length < 3) return send(res, 400, { error: 'Precisa de pelo menos 3 pessoas.' });
-        const missing = s.participants.filter((p) => !EMAIL_RE.test(p.email || '')).map((p) => p.name);
+        const missing = s.participants.filter((p) => !EMAIL_RE.test(mailHolder(s, p).email || '')).map((p) => p.name);
         if (missing.length) return send(res, 400, { error: `Falta o e-mail de: ${missing.join(', ')}.` });
         if (!(await acquireLock())) return send(res, 409, { error: 'O sorteio já foi feito.' });
 
@@ -108,7 +123,8 @@ export default async function handler(req, res) {
         s.draw = { when: new Date().toISOString(), givers };
         await saveState(s);
 
-        for (const id of ids) await sendTo(s, id, site);
+        // Um e-mail por caixa de entrada: quem recebe por outra pessoa vai junto no e-mail dela.
+        for (const p of s.participants) if (mailHolder(s, p) === p) await sendTo(s, p.id, site);
         await saveState(s);
         return send(res, 200, adminView(s));
       }
@@ -126,8 +142,17 @@ export default async function handler(req, res) {
         // Escolha de quem recebe o teste: qualquer e-mail válido (padrão: o próprio organizador).
         const to = String(body.to || process.env.GMAIL_USER).trim().toLowerCase();
         if (!EMAIL_RE.test(to)) return send(res, 400, { error: 'E-mail de teste inválido.' });
+        // Se a pessoa também recebe por alguém (ex.: Érica pela Vó Bia), o teste já vai no formato combinado.
         const person = s.participants.find((p) => p.email.toLowerCase() === to);
-        await sendRevealEmail({ to, nome: person ? person.name : to.split('@')[0], link: `${site}/presente/demo`, site, teste: true });
+        const wards = person ? wardsOf(s, person.id) : [];
+        await sendRevealEmail({
+          to,
+          nome: person ? person.name : to.split('@')[0],
+          link: `${site}/presente/${person ? `demo-${person.id}` : 'demo'}`,
+          wards: wards.map((w) => ({ nome: w.name, link: `${site}/presente/demo-${w.id}` })),
+          site,
+          teste: true,
+        });
         return send(res, 200, { ok: true, sentTo: to, ...adminView(s) });
       }
 

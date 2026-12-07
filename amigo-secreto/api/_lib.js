@@ -36,6 +36,27 @@ async function writeJSON(path, data, overwrite = true) {
 
 const newId = () => crypto.randomBytes(6).toString('hex');
 
+// Quem não tem e-mail pode receber pelo e-mail de outra pessoa (ex.: Vó Bia pelo da Érica).
+// Na lista inicial isso vem como "guardianName"; aqui vira o id dessa pessoa.
+function linkGuardians(people, seed) {
+  const byName = (n) => people.find((x) => x.name.toLowerCase() === String(n).trim().toLowerCase());
+  for (const sp of seed) {
+    if (!sp.guardianName) continue;
+    const p = byName(sp.name), g = byName(sp.guardianName);
+    if (p && g && g.id !== p.id && !p.guardian) p.guardian = g.id;
+  }
+}
+
+// Quem recebe o e-mail desta pessoa: ela mesma, ou o responsável se ela não tem e-mail próprio.
+export function mailHolder(s, p) {
+  if (p.guardian) {
+    const g = s.participants.find((x) => x.id === p.guardian);
+    if (g && g.email) return g;
+  }
+  return p;
+}
+export const wardsOf = (s, id) => s.participants.filter((x) => x.guardian === id && x.id !== id);
+
 export async function loadState() {
   let s = null;
   try { s = await readJSON(STATE); } catch (e) { if (!/not found/i.test(String(e))) throw e; }
@@ -49,12 +70,14 @@ export async function loadState() {
     if (!s.draw && (s.seedVersion || '1') !== seedVersion) {
       const have = new Set(s.participants.map(key));
       s.participants.push(...seed.filter((p) => !have.has(key(p))).map(toPerson));
+      linkGuardians(s.participants, seed);
       s.seedVersion = seedVersion;
       await saveState(s);
     }
     return s;
   }
   const fresh = { participants: seed.map(toPerson), draw: null, seedVersion };
+  linkGuardians(fresh.participants, seed);
   // Grava na primeira leitura para os ids ficarem fixos. Se outra requisição gravou antes, usa a dela.
   try { await writeJSON(STATE, fresh, false); } catch { return (await readJSON(STATE)) || fresh; }
   return fresh;
