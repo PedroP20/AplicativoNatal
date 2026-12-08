@@ -104,6 +104,7 @@ export function cleanWishes(list) {
   return list.slice(0, 30).map((w) => ({
     t: String(w.t || '').trim().slice(0, 140),
     p: String(w.p || '').trim().slice(0, 30),
+    d: String(w.d || '').trim().slice(0, 600),
     link: /^https?:\/\//i.test(String(w.link || '').trim()) ? String(w.link).trim().slice(0, 500) : '',
   })).filter((w) => w.t);
 }

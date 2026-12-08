@@ -11,7 +11,7 @@ window.AS = (() => {
   }
 
   const wishHTML = (wishes) => `<ul class="wish">${wishes && wishes.length
-    ? wishes.map((w) => `<li><span class="t">${esc(w.t)}${safeLink(w.link) ? ` <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">ver</a>` : ''}</span><span class="p">${esc(w.p || '')}</span></li>`).join('')
+    ? wishes.map((w) => `<li><span class="t">${esc(w.t)}${w.d ? `<small style="display:block;color:#5d6578;white-space:pre-line">${esc(w.d)}</small>` : ''}${safeLink(w.link) ? ` <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">ver</a>` : ''}</span><span class="p">${esc(w.p || '')}</span></li>`).join('')
     : '<li class="empty">Lista de desejos ainda não chegou.</li>'}</ul>`;
 
   const rays = Array.from({ length: 12 }, (_, i) => {

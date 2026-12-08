@@ -102,8 +102,9 @@ dialog.sheet[open]::backdrop{animation:fade .3s}
 .sh-hint{display:flex;gap:10px;align-items:center;background:#fff3d6;border-radius:14px;padding:10px 14px;font-weight:700;color:#6b4d00;margin:0 0 14px}
 .wl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .wi{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start;background:#fff;border:2px solid #efe3c8;border-radius:18px;padding:14px;animation:rise .45s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*70ms + 120ms)}
-.wi .n{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:900 18px Nunito,sans-serif;color:#fff;background:var(--fc)}
+.wi .n{grid-row:span 3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:900 18px Nunito,sans-serif;color:#fff;background:var(--fc)}
 .wi .t{font-weight:800;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.wi .d{grid-column:2;margin:2px 0 4px;color:#3a4256;font-size:16px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .wi .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--soft)}
 .wi .price{background:#e6f4ea;color:var(--pine);font-weight:900;padding:3px 10px;border-radius:999px;font-size:15px}
 .wi .go{grid-column:1/-1;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;background:var(--gold);color:#5a1010;font:900 17px Nunito,sans-serif;text-decoration:none;box-shadow:0 4px 0 var(--goldd);transition:transform .1s,box-shadow .1s}
@@ -330,6 +331,7 @@ dialog.sheet[open]::backdrop{animation:fade .3s}
         <ol class="wl">${p.wishes.map((w, i) => `<li class="wi" style="--i:${i}">
           <span class="n">${i + 1}</span>
           <span class="t">${esc(w.t)}</span>
+          ${w.d ? `<p class="d">${esc(w.d)}</p>` : ''}
           <span class="meta">${w.p ? `<span class="price">${esc(w.p)}</span>` : ''}${safe(w.link) ? `<span>🛒 ${esc(host(w.link))}</span>` : ''}</span>
           ${safe(w.link) ? `<a class="go" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Ver produto na loja ↗</a>` : '<span class="nolink">Sem link: procure em qualquer loja 😉</span>'}
         </li>`).join('')}</ol>`

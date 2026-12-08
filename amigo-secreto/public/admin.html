@@ -36,6 +36,8 @@
 .g .gh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .g .num{flex:none;background:var(--red);color:#fff;font-weight:900;font-size:13px;padding:3px 10px;border-radius:999px}
 .g .gt{font-weight:800;font-size:17px;color:var(--ink);overflow-wrap:anywhere}
+.g .gd{margin:2px 0 6px;color:#3a4256;font-size:15px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.gform textarea{min-height:84px;font-size:16px;resize:vertical}
 .g .gl{display:block;font-size:14px;overflow-wrap:anywhere;margin:2px 0}
 .g .gl a{color:#1f5fae}
 .g .gl.none{color:#8a8170;font-style:italic}
@@ -145,6 +147,8 @@
   const wishForm = (p, k, w) => `<form class="gform" data-wform="${p.id}" data-k="${k}">
       <label for="wt-${k}">Nome do desejo</label>
       <input id="wt-${k}" name="t" value="${esc(w.t || '')}" placeholder="ex.: Fone de ouvido Bluetooth" maxlength="140" required>
+      <label for="wd-${k}">Descrição <small>(opcional: cor, tamanho, modelo, detalhes…)</small></label>
+      <textarea id="wd-${k}" name="d" maxlength="600" placeholder="ex.: Prefiro na cor preta, tamanho M. Pode ser de qualquer marca.">${esc(w.d || '')}</textarea>
       <label for="wl-${k}">Link do produto <small>(opcional)</small></label>
       <input id="wl-${k}" name="link" value="${esc(w.link || '')}" placeholder="Cole aqui o link da loja" inputmode="url" autocomplete="off">
       <label for="wp-${k}">Preço <small>(opcional)</small></label>
@@ -159,6 +163,7 @@
       if (wDel === k) return `<li class="g confirm-del"><p>Remover o pedido ${k + 1} "${esc(w.t)}"?</p>
         <div class="gacts"><button class="btn small del" data-wdelok="${k}">Sim, remover</button><button class="btn small ghost" data-wcancel="1">Não</button></div></li>`;
       return `<li class="g"><div class="gh"><span class="num">Pedido ${k + 1}</span><span class="gt">${esc(w.t)}</span></div>
+        ${w.d ? `<p class="gd">${esc(w.d)}</p>` : ''}
         ${w.link ? `<span class="gl">🔗 <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">${esc(w.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}${w.link.length > 70 ? '…' : ''}</a></span>` : '<span class="gl none">sem link</span>'}
         ${w.p ? `<span class="gp">${esc(w.p)}</span>` : ''}
         <div class="gacts"><button class="btn small ghost" data-wedit="${k}">✏️ Editar</button><button class="btn small del" data-wdel="${k}">🗑️ Remover</button></div></li>`;
@@ -351,7 +356,7 @@
       const f = e.target, p = st.participants.find((x) => x.id === f.dataset.wform);
       let link = f.elements['link'].value.trim();
       if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
-      const w = { t: f.elements['t'].value.trim(), p: f.elements['p'].value.trim(), link };
+      const w = { t: f.elements['t'].value.trim(), d: f.elements['d'].value.trim(), p: f.elements['p'].value.trim(), link };
       if (!w.t) { msg('giftmsg', 'Escreva o nome do desejo.'); return; }
       const list = [...(p.wishes || [])];
       if (f.dataset.k === 'new') list.push(w); else list[Number(f.dataset.k)] = w;
