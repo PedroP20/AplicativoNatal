@@ -37,6 +37,11 @@
 .g .num{flex:none;background:var(--red);color:#fff;font-weight:900;font-size:13px;padding:3px 10px;border-radius:999px}
 .g .gt{font-weight:800;font-size:17px;color:var(--ink);overflow-wrap:anywhere}
 .g .gd{margin:2px 0 6px;color:#3a4256;font-size:15px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.gphoto{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px;border:1.5px dashed #d8c9a8;border-radius:12px;background:#fff}
+.gphoto img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid #eee}
+.gphoto .filebtn{cursor:pointer}
+.gphoto .pmsg{font-size:14px;font-weight:800;color:var(--soft)}
+.g .gimg{display:block;width:110px;height:110px;object-fit:contain;background:#fff;border:1px solid #eee;border-radius:12px;margin:4px 0 6px}
 .gform textarea{min-height:84px;font-size:16px;resize:vertical}
 .g .gl{display:block;font-size:14px;overflow-wrap:anywhere;margin:2px 0}
 .g .gl a{color:#1f5fae}
@@ -149,6 +154,14 @@
       <input id="wt-${k}" name="t" value="${esc(w.t || '')}" placeholder="ex.: Fone de ouvido Bluetooth" maxlength="140" required>
       <label for="wd-${k}">Descrição <small>(opcional: cor, tamanho, modelo, detalhes…)</small></label>
       <textarea id="wd-${k}" name="d" maxlength="600" placeholder="ex.: Prefiro na cor preta, tamanho M. Pode ser de qualquer marca.">${esc(w.d || '')}</textarea>
+      <label>Foto do produto <small>(opcional)</small></label>
+      <div class="gphoto">
+        <input type="hidden" name="img" value="${esc(w.img || '')}">
+        <img alt="Foto escolhida" ${w.img ? `src="/api/foto?f=${esc(w.img)}"` : 'hidden'}>
+        <label class="btn small ghost filebtn">📷 ${w.img ? 'Trocar foto' : 'Escolher foto'}<input type="file" accept="image/*" data-photo hidden></label>
+        <button class="btn small del" type="button" data-photorm ${w.img ? '' : 'hidden'}>Tirar foto</button>
+        <span class="pmsg"></span>
+      </div>
       <label for="wl-${k}">Link do produto <small>(opcional)</small></label>
       <input id="wl-${k}" name="link" value="${esc(w.link || '')}" placeholder="Cole aqui o link da loja" inputmode="url" autocomplete="off">
       <label for="wp-${k}">Preço <small>(opcional)</small></label>
@@ -164,6 +177,7 @@
         <div class="gacts"><button class="btn small del" data-wdelok="${k}">Sim, remover</button><button class="btn small ghost" data-wcancel="1">Não</button></div></li>`;
       return `<li class="g"><div class="gh"><span class="num">Pedido ${k + 1}</span><span class="gt">${esc(w.t)}</span></div>
         ${w.d ? `<p class="gd">${esc(w.d)}</p>` : ''}
+        ${w.img ? `<img class="gimg" src="/api/foto?f=${esc(w.img)}" alt="Foto de ${esc(w.t)}" loading="lazy">` : ''}
         ${w.link ? `<span class="gl">🔗 <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">${esc(w.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}${w.link.length > 70 ? '…' : ''}</a></span>` : '<span class="gl none">sem link</span>'}
         ${w.p ? `<span class="gp">${esc(w.p)}</span>` : ''}
         <div class="gacts"><button class="btn small ghost" data-wedit="${k}">✏️ Editar</button><button class="btn small del" data-wdel="${k}">🗑️ Remover</button></div></li>`;
@@ -350,13 +364,57 @@
     busy = false;
   };
 
+  // ---------- foto: reduz no navegador (máx. 1200px, JPEG) e envia ----------
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const s = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.84);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  $('plist').addEventListener('change', async (e) => {
+    if (!e.target.matches('input[data-photo]')) return;
+    const box = e.target.closest('.gphoto'), file = e.target.files[0];
+    if (!file) return;
+    const save = box.closest('form').querySelector('button[type=submit]');
+    const pm = box.querySelector('.pmsg'), prev = box.querySelector('img');
+    save.disabled = true; pm.textContent = 'Enviando foto…';
+    try {
+      const data = await shrink(file);
+      prev.src = data; prev.hidden = false;
+      const d = await api('photo', { data });
+      box.querySelector('[name=img]').value = d.img;
+      box.querySelector('[data-photorm]').hidden = false;
+      box.querySelector('.filebtn').firstChild.textContent = '📷 Trocar foto';
+      pm.textContent = '✓ Foto pronta. Agora é só salvar o pedido.';
+    } catch (err) { pm.textContent = err.message || 'Não consegui usar essa foto.'; }
+    save.disabled = false; e.target.value = '';
+  });
+  $('plist').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-photorm]');
+    if (!b) return;
+    const box = b.closest('.gphoto');
+    box.querySelector('[name=img]').value = '';
+    box.querySelector('img').hidden = true; box.querySelector('img').removeAttribute('src');
+    b.hidden = true; box.querySelector('.filebtn').firstChild.textContent = '📷 Escolher foto';
+    box.querySelector('.pmsg').textContent = 'Foto retirada. Salve o pedido para confirmar.';
+  });
+
   $('plist').onsubmit = async (e) => {
     e.preventDefault();
     if (e.target.dataset.wform) {
       const f = e.target, p = st.participants.find((x) => x.id === f.dataset.wform);
       let link = f.elements['link'].value.trim();
       if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
-      const w = { t: f.elements['t'].value.trim(), d: f.elements['d'].value.trim(), p: f.elements['p'].value.trim(), link };
+      const w = { t: f.elements['t'].value.trim(), d: f.elements['d'].value.trim(), img: f.elements['img'].value, p: f.elements['p'].value.trim(), link };
       if (!w.t) { msg('giftmsg', 'Escreva o nome do desejo.'); return; }
       const list = [...(p.wishes || [])];
       if (f.dataset.k === 'new') list.push(w); else list[Number(f.dataset.k)] = w;

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import {
   acquireLock, checkPairs, cleanWishes, isAdmin, loadPair, loadState, mailHolder, makePairs,
-  newToken, saveSimPair, wardsOf, readBody, saveState, savePair, send, siteUrl,
+  newToken, savePhoto, saveSimPair, wardsOf, readBody, saveState, savePair, send, siteUrl,
 } from './_lib.js';
 import { emailConfigured, sendRevealEmail, sendSimReport } from './_email.js';
 
@@ -171,6 +171,15 @@ export default async function handler(req, res) {
           }
         }
         return send(res, 200, { ok: true, sentTo: me, copies, allOk: checks.every((c) => c.ok), ...adminView(s) });
+      }
+
+      case 'photo': {
+        // Foto de um presente, já reduzida no navegador para JPEG.
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
+        const buf = m ? Buffer.from(m[1], 'base64') : null;
+        if (!buf || buf.length < 100 || buf[0] !== 0xff || buf[1] !== 0xd8) return send(res, 400, { error: 'Não consegui ler essa foto. Tente outra.' });
+        if (buf.length > 3 * 1024 * 1024) return send(res, 400, { error: 'Foto grande demais.' });
+        return send(res, 200, { img: await savePhoto(buf) });
       }
 
       case 'verify': {

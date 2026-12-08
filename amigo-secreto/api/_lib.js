@@ -105,6 +105,7 @@ export function cleanWishes(list) {
     t: String(w.t || '').trim().slice(0, 140),
     p: String(w.p || '').trim().slice(0, 30),
     d: String(w.d || '').trim().slice(0, 600),
+    img: PHOTO_RE.test(w.img || '') ? w.img : '',
     link: /^https?:\/\//i.test(String(w.link || '').trim()) ? String(w.link).trim().slice(0, 500) : '',
   })).filter((w) => w.t);
 }
@@ -162,6 +163,21 @@ export const saveSimPair = (token, data) => writeJSON(`db/simulacao/${token}.jso
 export async function loadSimPair(token) {
   if (!/^sim-[A-Za-z0-9_-]{20,64}$/.test(token || '')) return null;
   try { return await readJSON(`db/simulacao/${token}.json`); } catch { return null; }
+}
+
+// ---------- fotos dos presentes ----------
+export const PHOTO_RE = /^[a-f0-9]{24}$/;
+export async function savePhoto(buf) {
+  const id = crypto.randomBytes(12).toString('hex');
+  await put(`fotos/${id}.jpg`, buf, { access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'image/jpeg' });
+  return id;
+}
+export async function loadPhoto(id) {
+  if (!PHOTO_RE.test(id || '')) return null;
+  try {
+    const r = await get(`fotos/${id}.jpg`, { access: 'private' });
+    return r && r.statusCode === 200 ? r : null;
+  } catch { return null; }
 }
 
 export const newToken = () => crypto.randomBytes(18).toString('base64url');
